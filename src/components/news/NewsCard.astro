@@ -1,7 +1,7 @@
 ---
 import type { NewsArticleSummary } from "../../lib/news";
 import { urlForImage } from "../../lib/sanity";
-import { getLangFromUrl, useTranslations, useTranslatedPath } from "../../i18n/utils";
+import { getLangFromUrl, useTranslations, useTranslatedPath, type Lang } from "../../i18n/utils";
 
 type Variant =
   | "feature"
@@ -17,11 +17,17 @@ type Variant =
 interface Props {
   article: NewsArticleSummary;
   variant: Variant;
+  // Opcional: quien renderiza dentro de un Server Island (NewsSection) ya
+  // conoce el `lang` real de la página y debe pasarlo explícitamente — su
+  // propio Astro.url es la sub-request a /_server-islands/NewsSection, sin
+  // el prefijo de idioma de la página que lo incluyó. El resto de usos
+  // (listado, artículo) siguen derivándolo de Astro.url como antes.
+  lang?: Lang;
 }
 
-const { article, variant } = Astro.props;
+const { article, variant, lang: langProp } = Astro.props;
 
-const lang = getLangFromUrl(Astro.url);
+const lang = langProp ?? getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 

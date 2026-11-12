@@ -59,12 +59,12 @@ const CHIPS: { label: string; type: ArticleKind }[] = [
           <div class="grid gap-5 lg:grid-cols-3 mb-5">
             {feature && (
               <div class="lg:col-span-2">
-                <NewsCard article={feature} variant="feature" />
+                <NewsCard article={feature} variant="feature" lang={lang} />
               </div>
             )}
             <div class="grid gap-5 lg:grid-rows-2">
               {side.map((article) => (
-                <NewsCard article={article} variant="side" />
+                <NewsCard article={article} variant="side" lang={lang} />
               ))}
             </div>
           </div>
@@ -72,7 +72,7 @@ const CHIPS: { label: string; type: ArticleKind }[] = [
           {compact.length > 0 && (
             <div class="grid gap-5 sm:grid-cols-3 mb-10">
               {compact.map((article) => (
-                <NewsCard article={article} variant="compact" />
+                <NewsCard article={article} variant="compact" lang={lang} />
               ))}
             </div>
           )}
