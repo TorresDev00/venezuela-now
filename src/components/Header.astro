@@ -2,31 +2,72 @@
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import { getLangFromUrl, useTranslations, useTranslatedPath } from "../i18n/utils";
 
+interface Props {
+  // "hero": transparente sobre el Hero oscuro del home, pasa a sólido solo
+  // al hacer scroll (comportamiento original). "solid": siempre con fondo
+  // claro y texto brand-ink — para cualquier página sin Hero oscuro detrás
+  // (noticias, about, donate...), donde el header transparente quedaba
+  // texto blanco sobre fondo blanco. Por defecto "solid" porque es la
+  // variante segura; el home la pisa explícitamente con "hero".
+  variant?: "hero" | "solid";
+}
+const { variant = "solid" } = Astro.props;
+
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
+const homePath = translatePath("home");
+const isHome = Astro.url.pathname === homePath;
+
+function navHref(anchorId: string) {
+  return isHome ? `#${anchorId}` : `${homePath}#${anchorId}`;
+}
 ---
 
-<header id="site-header" class="fixed top-0 left-0 right-0 z-50" data-scrolled="false">
+<header
+  id="site-header"
+  class="fixed top-0 left-0 right-0 z-50"
+  data-variant={variant}
+  data-scrolled={variant === "solid" ? "true" : "false"}
+>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
 
       <!-- Logo -->
-      <a href={translatePath("home")} aria-label={t("nav.homeAria")} class="flex-shrink-0">
-        <img
-          src="/logo.webp"
-          alt="Venezuela NOW"
-          class="h-16 w-auto drop-shadow-sm"
-          width="420" height="120"
-          loading="eager"
-        />
+      <a href={homePath} aria-label={t("nav.homeAria")} class="flex-shrink-0">
+        {
+          variant === "solid" ? (
+            // El wordmark "Venezuela" del logo viene en blanco dentro del
+            // propio archivo (pensado para ir sobre el Hero oscuro) — sin un
+            // asset alterno, se vuelve ilegible sobre un header claro. Un
+            // chip brand-ink detrás del logo le da el contraste que el
+            // archivo no trae, sin tocar el asset ni inventar uno nuevo.
+            <span class="inline-flex items-center rounded-xl bg-brand-ink px-2.5 py-1.5">
+              <img
+                src="/logo.webp"
+                alt="Venezuela NOW"
+                class="h-10 w-auto"
+                width="420" height="120"
+                loading="eager"
+              />
+            </span>
+          ) : (
+            <img
+              src="/logo.webp"
+              alt="Venezuela NOW"
+              class="h-16 w-auto drop-shadow-sm"
+              width="420" height="120"
+              loading="eager"
+            />
+          )
+        }
       </a>
 
       <!-- Desktop nav -->
       <nav class="hidden md:flex items-center gap-8" aria-label={t("nav.ourWork")}>
-        <a href="#situacion"   class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.ourWork")}</a>
-        <a href="#involucrarse" class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.getInvolved")}</a>
-        <a href="#acerca"      class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.about")}</a>
+        <a href={navHref("situacion")}   class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.ourWork")}</a>
+        <a href={navHref("involucrarse")} class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.getInvolved")}</a>
+        <a href={navHref("acerca")}      class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.about")}</a>
       </nav>
 
       <!-- Right controls -->
@@ -59,9 +100,9 @@ const translatePath = useTranslatedPath(lang);
   <div id="mobile-menu" class="md:hidden hidden" aria-hidden="true">
     <div class="bg-brand-ink/97 backdrop-blur-xl px-6 pb-6 pt-2 border-t border-white/10">
       <nav class="flex flex-col" aria-label={t("nav.ourWork")}>
-        <a href="#situacion"   class="py-4 text-white/90 font-medium text-base border-b border-white/10 hover:text-white transition-colors">{t("nav.ourWork")}</a>
-        <a href="#involucrarse" class="py-4 text-white/90 font-medium text-base border-b border-white/10 hover:text-white transition-colors">{t("nav.getInvolved")}</a>
-        <a href="#acerca"      class="py-4 text-white/90 font-medium text-base hover:text-white transition-colors">{t("nav.about")}</a>
+        <a href={navHref("situacion")}   class="py-4 text-white/90 font-medium text-base border-b border-white/10 hover:text-white transition-colors">{t("nav.ourWork")}</a>
+        <a href={navHref("involucrarse")} class="py-4 text-white/90 font-medium text-base border-b border-white/10 hover:text-white transition-colors">{t("nav.getInvolved")}</a>
+        <a href={navHref("acerca")}      class="py-4 text-white/90 font-medium text-base hover:text-white transition-colors">{t("nav.about")}</a>
         <a
           href={translatePath("donate")}
           class="mt-5 inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-ink font-bold text-base px-6 py-3.5 hover:brightness-105 transition-all"
@@ -92,11 +133,16 @@ const translatePath = useTranslatedPath(lang);
     const mobileMenu = document.getElementById('mobile-menu')!;
 
     if (scrollHandler) window.removeEventListener('scroll', scrollHandler);
-    scrollHandler = () => {
-      header.dataset.scrolled = String(window.scrollY > 40);
-    };
-    window.addEventListener('scroll', scrollHandler, { passive: true });
-    scrollHandler();
+    // La variante "solid" ya nace con data-scrolled="true" (ver frontmatter)
+    // y debe quedarse así siempre — solo "hero" (el home) alterna el estado
+    // según el scroll real.
+    if (header.dataset.variant === 'hero') {
+      scrollHandler = () => {
+        header.dataset.scrolled = String(window.scrollY > 40);
+      };
+      window.addEventListener('scroll', scrollHandler, { passive: true });
+      scrollHandler();
+    }
 
     let isOpen = false;
     menuBtn.addEventListener('click', () => {

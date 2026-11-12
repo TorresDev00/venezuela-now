@@ -91,6 +91,12 @@
   }
 }
 
+/* Compensa el header fijo (h-16 = 4rem) al saltar a un ancla (#id o
+   /#id) para que la sección de destino no quede tapada debajo de él. */
+html {
+  scroll-padding-top: 5rem;
+}
+
 /* ── Header scroll state (driven by data-scrolled on #site-header) ──── */
 #site-header {
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
