@@ -9,13 +9,13 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 // Una cifra bandera por ministerio + un párrafo preciso sobre el trabajo
-// detrás de ella (no una lista de cifras sueltas). Datos y redacción reales
-// provistos por el cliente a partir del viaje misionero de agosto de 2025.
+// detrás de ella. Datos y redacción reales provistos por el cliente a partir
+// del viaje misionero de agosto de 2025.
 const responses = [
   {
     id: "children",
-    icon: "book",
     cover: zonasCrecerCover,
+    focalPoint: "center 25%",
     coverAlt_en:
       "Three smiling children each holding an illustrated storybook and a bag of treats, on a dirt lot with trees in the background.",
     coverAlt_es:
@@ -30,13 +30,15 @@ const responses = [
       "More than 400 schools were destroyed in La Guaira alone, leaving thousands of children without places to learn or play. Grow School visits shelters bringing illustrated Bible story books, school supply kits, clean water, and treat bags — bringing back smiles and hope for the next generation.",
     paragraph_es:
       "Más de 400 escuelas quedaron destruidas solo en La Guaira, dejando a miles de niños sin espacios de aprendizaje ni juego. Zonas Crecer recorre los refugios llevando libros de historias bíblicas, kits escolares, agua limpia y cotillones con golosinas, devolviendo la sonrisa y la esperanza a la próxima generación.",
-    quote_en: "Every book, every color, every moment of attention is an investment in rebuilding their future.",
-    quote_es: "Cada libro, cada color, cada momento de atención es una inversión en la reconstrucción de su futuro.",
+    quote_en:
+      "Every book, every color, every moment of attention is an investment in rebuilding their future.",
+    quote_es:
+      "Cada libro, cada color, cada momento de atención es una inversión en la reconstrucción de su futuro.",
   },
   {
     id: "medical",
-    icon: "medical",
     cover: centroMedicoWesleyCover,
+    focalPoint: "center 35%",
     coverAlt_en:
       "A medical team of about twelve people in white hard hats and green and turquoise scrubs, standing in front of two green Centro Medico Wesley tents beside a mobile unit.",
     coverAlt_es:
@@ -51,13 +53,15 @@ const responses = [
       "With hospitals overwhelmed and private clinics out of reach, a team of internists, pediatricians, and gastroenterologists travels the area in a mobile hospital, bringing care to the most forgotten shelters. We've delivered 50,000 liters of clean water and treated cases of severe childhood malnutrition with therapeutic formula and food kits.",
     paragraph_es:
       "Con los hospitales colapsados y las clínicas privadas fuera de alcance, un equipo de internistas, pediatras y gastroenterólogos recorre la zona en un hospital móvil, llevando atención a los refugios más olvidados. Hemos entregado 50,000 litros de agua potable y tratado casos de desnutrición infantil severa con fórmulas y kits de alimentos terapéuticos.",
-    quote_en: "We're bringing excellent care and hope to those the system has left behind.",
-    quote_es: "Estamos llevando atención de excelencia y esperanza a quienes el sistema ha dejado atrás.",
+    quote_en:
+      "We're bringing excellent care and hope to those the system has left behind.",
+    quote_es:
+      "Estamos llevando atención de excelencia y esperanza a quienes el sistema ha dejado atrás.",
   },
   {
     id: "church",
-    icon: "church",
     cover: iglesiaMetodistaCover,
+    focalPoint: "center 25%",
     coverAlt_en:
       "Bishop Carlos Pirona talking with a group of young people outdoors, with a truck and an ambulance blurred in the background.",
     coverAlt_es:
@@ -72,21 +76,16 @@ const responses = [
       "We found a people thirsting for the word of God, with an urgent need to be heard. The Global Methodist Church walks alongside families with a permanent pastoral presence, evangelistic campaigns, sports outreach, and personal evangelism in the streets and shelters — being the hands and feet of Jesus in Venezuela's place of greatest need.",
     paragraph_es:
       "Encontramos un pueblo con el corazón sediento de la palabra de Dios, con una necesidad urgente de ser escuchado. La Iglesia Metodista Global acompaña a las familias con presencia pastoral permanente, campañas evangelísticas, deporte y evangelización personal en calles y refugios, siendo las manos y los pies de Jesús en el lugar de mayor necesidad de Venezuela.",
-    quote_en: "Every life that finds hope is proof that, together with you, this is possible.",
-    quote_es: "Cada vida que encuentra esperanza es prueba de que, junto a ustedes, esto está siendo posible.",
+    quote_en:
+      "Every life that finds hope is proof that, together with you, this is possible.",
+    quote_es:
+      "Cada vida que encuentra esperanza es prueba de que, junto a ustedes, esto está siendo posible.",
   },
 ] as const;
 
-const icons: Record<string, string> = {
-  book: `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 26 26"><path d="M0 0h26v26H0z" fill="none" /><path fill="currentColor" d="M9.875 0a1 1 0 0 0-.406.156S8.204.952 6.844 1.813c-1.36.86-2.873 1.808-3.219 2l-.063.03C2.306 4.618 2.045 5.884 2 6.594c-.003.033 0 .06 0 .095c-.011.266 0 .437 0 .437v13.063C2 22.087 4.213 23 6.313 23c.7 0 1.4-.113 2-.313c.4-.2.687-.6.687-1v-10.5c0-2.3.5-3.38 2-4.28c.4-.2 4.594-3.095 4.594-3.095c.2-.2.406-.606.406-.906v-.094c0-.4-.2-.706-.5-.906s-.7-.2-1 0c-.1.1-6.2 4.207-7.5 4.907c-1.3.8-2.513.993-2.813.593c-.093-.093-.174-.378-.187-.656v-.063c.001-.272.071-.784.625-1.125c.562-.313 1.957-1.204 3.313-2.062c.573-.363.644-.402 1.093-.688A1 1 0 0 0 11 2.5V1a1 1 0 0 0-1.125-1m8 3.5a1 1 0 0 0-.438.188s-5.034 3.387-5.906 3.968l-.031.032c-.724.543-1.153 1.189-1.344 1.78A3.3 3.3 0 0 0 10 10.5v.313a1 1 0 0 0 0 .093V23c0 1.9 2.188 3 4.188 3c.9 0 1.712-.194 2.312-.594c1.2-.7 7-5.218 7-5.218c.3-.2.5-.482.5-.782v-13c0-.5-.194-.8-.594-1c-.3-.2-.793-.106-1.093.094c-1.6 1.2-5.907 4.588-6.907 5.188c-1.4.8-2.719 1-3.219.5c-.2-.2-.187-.388-.187-.688q.008-.26.063-.438c.056-.174.17-.388.593-.718c.02-.016.01-.015.031-.031c.723-.483 2.934-1.99 4.376-2.97A1 1 0 0 0 19 6V4.5a1 1 0 0 0-1.125-1M22 10.813v2l-5 3.874v-2z" /></svg>`,
-  medical: `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 48 48"><path d="M0 0h48v48H0z" fill="none" /><defs><mask id="ic-medical-kit"><g fill="none"><rect width="38" height="26" x="5" y="16" fill="#fff" stroke="#fff" stroke-linejoin="round" stroke-width="4" rx="3" /><path fill="#fff" d="M19 8h10V4H19zm11 1v7h4V9zm-12 7V9h-4v7zm11-8a1 1 0 0 1 1 1h4a5 5 0 0 0-5-5zM19 4a5 5 0 0 0-5 5h4a1 1 0 0 1 1-1z" /><path stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M18 29h12m-6-6v12" /></g></mask></defs><path fill="currentColor" d="M0 0h48v48H0z" mask="url(#ic-medical-kit)" /></svg>`,
-  church: `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none" /><path fill="currentColor" d="M10 22v-4a2 2 0 0 1 4 0v4h4V12a1 1 0 0 0-.485-.857L13 8.434V6h2V4h-2V2h-2v2H9v2h2v2.434l-4.515 2.709A1 1 0 0 0 6 12v10zm-7 0h2v-8.118l-2.447 1.224A1 1 0 0 0 2 16v5a1 1 0 0 0 1 1m18.447-6.895L19 13.882V22h2a1 1 0 0 0 1-1v-5c0-.379-.214-.725-.553-.895" /></svg>`,
-};
-
-// Traduce cada entrada al idioma activo.
 const cards = responses.map((item) => ({
-  icon: icons[item.icon],
   cover: item.cover,
+  focalPoint: item.focalPoint,
   coverAlt: lang === "es" ? item.coverAlt_es : item.coverAlt_en,
   title: lang === "es" ? item.title_es : item.title_en,
   stat: lang === "es" ? item.statValue_es : item.statValue_en,
@@ -96,13 +95,22 @@ const cards = responses.map((item) => ({
 }));
 ---
 
-<section id="respuesta" class="py-24 bg-slate-50" aria-labelledby="respuesta-heading">
+<section id="respuesta" class="py-20 sm:py-24 lg:py-28 bg-[#F5F5F7]" aria-labelledby="respuesta-heading">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="max-w-2xl mb-16 reveal">
-      <h2 id="respuesta-heading" class="font-display text-4xl sm:text-5xl font-black text-brand-ink mb-4">
-        {t("response.heading")}
-      </h2>
-      <p class="text-base sm:text-lg text-slate-500 max-w-xl leading-relaxed">
+    <!-- Cabecera editorial en 2 columnas estilo Apple -->
+    <div class="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-12 mb-12 lg:mb-16 reveal">
+      <div class="lg:col-span-5">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400 mb-3">
+          {t("response.eyebrow")}
+        </p>
+        <h2
+          id="respuesta-heading"
+          class="font-display text-4xl sm:text-5xl lg:text-[52px] font-black leading-[1.06] tracking-[-0.02em] text-brand-ink"
+        >
+          {t("response.heading")}
+        </h2>
+      </div>
+      <p class="lg:col-span-7 lg:pt-6 text-[17px] sm:text-[18px] leading-[1.62] tracking-[-0.01em] text-[#515154] lg:max-w-2xl">
         {t("response.intro")}
       </p>
     </div>
@@ -110,18 +118,19 @@ const cards = responses.map((item) => ({
     <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {
         cards.map((card, i) => (
-          <div class="reveal" style={`transition-delay: ${i * 0.1}s`}>
+          <div class="reveal" style={`transition-delay: ${i * 80}ms`}>
             <ImpactCard
               title={card.title}
               coverUrl={card.cover}
               coverAlt={card.coverAlt}
+              focalPoint={card.focalPoint}
               stat={card.stat}
               statLabel={card.statLabel}
               paragraph={card.paragraph}
               quote={card.quote}
-            >
-              <Fragment set:html={card.icon} />
-            </ImpactCard>
+              openLabel={`${t("response.cardOpen")} ${card.title}`}
+              closeLabel={`${t("response.cardClose")} ${card.title}`}
+            />
           </div>
         ))
       }

@@ -34,6 +34,7 @@ export const ui = {
     "nav.donate": "Donate",
     "nav.homeAria": "Venezuela NOW – Home",
     "nav.openMenu": "Open navigation menu",
+    "nav.closeMenu": "Close navigation menu",
     "nav.langLabel": "Language",
 
     "hero.sectionAria": "Homepage banner",
@@ -47,7 +48,11 @@ export const ui = {
     "hero.urgencyBadge": "Active emergency response",
     "hero.newsLabel": "Latest from the ground",
     "hero.newsDotAria": "View update:",
+    "hero.newsPause": "Pause updates gallery",
+    "hero.newsPlay": "Play updates gallery",
+    "hero.newsReplay": "Replay updates gallery",
 
+    "situation.eyebrow": "Humanitarian scale",
     "situation.heading": "The crisis in Venezuela",
     "situation.body":
       "The earthquakes that struck Venezuela left tens of thousands of families without homes, clean water, or medical care. This humanitarian crisis demands an urgent response — and you can be part of the solution.",
@@ -59,7 +64,10 @@ export const ui = {
     "situation.stat3Desc":
       "Venezuelan lives lost in the earthquakes — each one a family left searching for hope.",
 
+    "response.eyebrow": "On the ground",
     "response.heading": "Our response, in numbers",
+    "response.cardOpen": "Read story:",
+    "response.cardClose": "Close story:",
     "response.intro":
       "In the weeks since the earthquakes, Venezuela Now's ministries have responded together — bringing school supplies and play back to children through Grow School, medical care through mobile clinics with Wesley Medical Center, and the presence of the Global Methodist Church in the hardest-hit communities. This is what your support has already made possible.",
 
@@ -155,6 +163,7 @@ export const ui = {
     "nav.donate": "Donar",
     "nav.homeAria": "Venezuela NOW – Inicio",
     "nav.openMenu": "Abrir menú de navegación",
+    "nav.closeMenu": "Cerrar menú de navegación",
     "nav.langLabel": "Idioma",
 
     "hero.sectionAria": "Portada",
@@ -168,7 +177,11 @@ export const ui = {
     "hero.urgencyBadge": "Respuesta de emergencia activa",
     "hero.newsLabel": "Últimas noticias del terreno",
     "hero.newsDotAria": "Ver actualización:",
+    "hero.newsPause": "Pausar galería de noticias",
+    "hero.newsPlay": "Reproducir galería de noticias",
+    "hero.newsReplay": "Repetir galería de noticias",
 
+    "situation.eyebrow": "Magnitud de la crisis",
     "situation.heading": "La situación en Venezuela",
     "situation.body":
       "Los terremotos que sacudieron Venezuela dejaron a decenas de miles de familias sin hogar, sin agua potable y sin acceso a atención médica. La crisis humanitaria exige una respuesta urgente — y tú puedes ser parte de la solución.",
@@ -180,7 +193,10 @@ export const ui = {
     "situation.stat3Desc":
       "Vidas venezolanas perdidas en los sismos — cada una, una familia que busca esperanza.",
 
+    "response.eyebrow": "En el terreno",
     "response.heading": "Nuestra respuesta, en cifras",
+    "response.cardOpen": "Leer historia:",
+    "response.cardClose": "Cerrar historia:",
     "response.intro":
       "En las semanas desde los terremotos, los ministerios de Venezuela Now han respondido juntos — llevando útiles escolares y alegría a los niños a través de Zonas Crecer, atención médica mediante clínicas móviles con el Centro Médico Wesley, y la presencia de la Iglesia Metodista Global en las comunidades más golpeadas. Esto es lo que tu apoyo ya hizo posible.",
 

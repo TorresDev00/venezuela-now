@@ -1,33 +1,27 @@
 ---
 /**
- * ImpactCard
- * Tarjeta con foto de fondo real, cifra destacada y título. La cifra cuenta
- * desde 0 en cuanto la tarjeta entra en pantalla (no al abrir). Al pulsar el
- * botón (+ → X) una onda circular nace desde el propio botón, cubre la
- * tarjeta y revela un párrafo sobre el trabajo detrás de la cifra, más una
- * cita de cierre.
- *
- * El icono se pasa por <slot /> (igual que en las tarjetas de AboutImpact).
+ * ImpactCard — estilo Apple Feature Cards (iPhone / iPad Pro)
+ * - Portada limpia: eyebrow superior del ministerio + cifra protagonista inferior
+ *   sobre scrim oscuro profundo para máximo contraste sobre cualquier foto.
+ * - Al activar (+ → ×): en lugar de una burbuja sólida opaca, la foto se acerca
+ *   sutilmente y se materializa un cristal oscuro esmerilado (`backdrop-filter`)
+ *   con salida fluida de texto (blur + desplazamiento corto ascendente, curva
+ *   `cubic-bezier(0.32, 0.72, 0, 1)`), 100% interrumpible en cualquier instante.
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 
 interface Props {
   title: string;
-  /** Foto de fondo, importada desde src/assets/img (ej. `import cover from "../assets/img/x.webp"`). */
   coverUrl: ImageMetadata;
-  /** Texto alternativo descriptivo de la foto. */
   coverAlt: string;
-  /** Cifra grande de portada, ej. "3,000+", "Hundreds", "10,000+". */
   stat: string;
-  /** Frase corta bajo la cifra, ej. "niños alcanzados con útiles escolares". */
   statLabel: string;
-  /** Párrafo preciso que se revela al abrir la tarjeta (2–4 frases). */
   paragraph: string;
-  /** Cita de cierre en cursiva (opcional). */
   quote?: string;
-  /** object-position de la foto, para reencuadrar rostros si "center" los corta mal. */
   focalPoint?: string;
+  openLabel?: string;
+  closeLabel?: string;
   class?: string;
 }
 
@@ -40,11 +34,11 @@ const {
   paragraph,
   quote,
   focalPoint = "center",
+  openLabel = `Show details: ${title}`,
+  closeLabel = `Hide details: ${title}`,
   class: className,
 } = Astro.props;
 
-// Si la cifra empieza con un número, se anima con count-up; si no (ej. "Hundreds"),
-// se muestra tal cual, sin animación numérica.
 const statMatch = stat.trim().match(/^([~≈]?)(\d[\d,]*(?:\.\d+)?)(\+?)$/);
 const statIsNumeric = Boolean(statMatch);
 const statPrefix = statMatch?.[1] ?? "";
@@ -53,7 +47,6 @@ const statSuffix = statMatch?.[3] ?? "";
 const statValue = statRaw ? Number(statRaw.replace(/,/g, "")) : 0;
 const statDecimals = statRaw.includes(".") ? statRaw.split(".")[1].length : 0;
 
-const icon = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
 const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
 ---
 
@@ -70,11 +63,12 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     widths={[420, 640, 900]}
     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
   />
+
   <div class="impact-card__scrim" aria-hidden="true"></div>
 
-  <!-- Cara frontal -->
+  <!-- Cara frontal limpia estilo Apple Feature Card -->
   <div class="impact-card__front" data-ic-front>
-    <span class="impact-card__badge" aria-hidden="true"><Fragment set:html={icon} /></span>
+    <h3 class="impact-card__eyebrow" id={`${uid}-title`}>{title}</h3>
 
     <div class="impact-card__bottom">
       <p class="impact-card__stat">
@@ -96,11 +90,10 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
         }
       </p>
       <p class="impact-card__stat-label">{statLabel}</p>
-      <h3 class="impact-card__title" id={`${uid}-title`}>{title}</h3>
     </div>
   </div>
 
-  <!-- Panel que se revela -->
+  <!-- Lámina esmerilada oscura que se materializa sobre la foto viva -->
   <div
     class="impact-card__panel"
     id={`${uid}-panel`}
@@ -111,37 +104,42 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     inert
   >
     <div class="impact-card__panel-inner" data-ic-scroll>
-      <p class="impact-card__panel-title" data-reveal style="--i: 0">{title}</p>
-      <p class="impact-card__paragraph" data-reveal style="--i: 1">{paragraph}</p>
+      <p class="impact-card__panel-eyebrow" data-reveal style="--i: 0">{title}</p>
+      <p class="impact-card__panel-stat" data-reveal style="--i: 1">
+        <span class="impact-card__panel-stat-num">{stat}</span>
+        <span> {statLabel}</span>
+      </p>
+      <p class="impact-card__paragraph" data-reveal style="--i: 2">{paragraph}</p>
       {
         quote && (
-          <p class="impact-card__quote" data-reveal style="--i: 2">
+          <blockquote class="impact-card__quote" data-reveal style="--i: 3">
             {quote}
-          </p>
+          </blockquote>
         )
       }
     </div>
   </div>
 
-  <!-- Botón + / X -->
+  <!-- Botón circular + / × estilo Apple -->
   <button
     type="button"
     class="impact-card__toggle"
     aria-expanded="false"
     aria-controls={`${uid}-panel`}
-    aria-label={`Show details: ${title}`}
-    data-label-open={`Show details: ${title}`}
-    data-label-close={`Hide details: ${title}`}
+    aria-label={openLabel}
+    data-label-open={openLabel}
+    data-label-close={closeLabel}
     data-ic-toggle
   >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14"></path>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 5.75v12.5M5.75 12h12.5"></path>
     </svg>
   </button>
 </article>
 
 <script>
-  const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function countUp(el: HTMLElement) {
     const target = Number(el.dataset.target);
@@ -154,40 +152,28 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     const render = (value: number) => {
       el.textContent =
         prefix +
-        value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) +
+        value.toLocaleString("en-US", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        }) +
         suffix;
     };
 
     if (prefersReducedMotion()) return render(target);
 
-    const duration = 1400;
+    const duration = 1200;
     let start: number | null = null;
     render(0);
 
     const tick = (now: number) => {
       start ??= now;
       const t = Math.min(Math.max((now - start) / duration, 0), 1);
-      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t); // easeOutExpo
+      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
       render(target * eased);
       if (t < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
-
-  // Cuenta el número de portada en cuanto la tarjeta entra en pantalla.
-  const cards = document.querySelectorAll<HTMLElement>("[data-ic-card]");
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const counter = entry.target.querySelector<HTMLElement>("[data-ic-count]");
-        if (counter) countUp(counter);
-        io.unobserve(entry.target);
-      }
-    },
-    { threshold: 0.4 },
-  );
-  cards.forEach((card) => io.observe(card));
 
   function setOpen(card: HTMLElement, open: boolean) {
     const toggle = card.querySelector<HTMLButtonElement>("[data-ic-toggle]");
@@ -197,7 +183,10 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
 
     card.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", (open ? toggle.dataset.labelClose : toggle.dataset.labelOpen) ?? "");
+    toggle.setAttribute(
+      "aria-label",
+      (open ? toggle.dataset.labelClose : toggle.dataset.labelOpen) ?? "",
+    );
     panel.toggleAttribute("inert", !open);
     panel.setAttribute("aria-hidden", String(!open));
     front.setAttribute("aria-hidden", String(open));
@@ -208,73 +197,85 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     }
   }
 
-  // Delegación de eventos: funciona con cualquier número de tarjetas
-  // y también con View Transitions (<ClientRouter />).
-  document.addEventListener("click", (event) => {
-    const target = event.target as Element | null;
-    const card = target?.closest<HTMLElement>("[data-ic-card]");
-    if (!card) return;
+  let globalListenersBound = false;
 
-    if (target?.closest("[data-ic-toggle]")) {
-      setOpen(card, !card.classList.contains("is-open"));
-      return;
-    }
-    // Atajo con ratón: clic en la cara frontal también abre
-    if (!card.classList.contains("is-open") && target?.closest("[data-ic-front]")) {
-      setOpen(card, true);
-    }
-  });
+  document.addEventListener("astro:page-load", () => {
+    const cards = document.querySelectorAll<HTMLElement>("[data-ic-card]");
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const counter = entry.target.querySelector<HTMLElement>("[data-ic-count]");
+          if (counter) countUp(counter);
+          io.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.35 },
+    );
+    cards.forEach((card) => io.observe(card));
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    document.querySelectorAll<HTMLElement>("[data-ic-card].is-open").forEach((card) => {
-      const hadFocus = card.contains(document.activeElement);
-      setOpen(card, false);
-      if (hadFocus) card.querySelector<HTMLButtonElement>("[data-ic-toggle]")?.focus();
+    if (globalListenersBound) return;
+    globalListenersBound = true;
+
+    document.addEventListener("click", (event) => {
+      const target = event.target as Element | null;
+      const card = target?.closest<HTMLElement>("[data-ic-card]");
+      if (!card) return;
+
+      if (target?.closest("[data-ic-toggle]")) {
+        setOpen(card, !card.classList.contains("is-open"));
+        return;
+      }
+      if (!card.classList.contains("is-open") && target?.closest("[data-ic-front]")) {
+        setOpen(card, true);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      document.querySelectorAll<HTMLElement>("[data-ic-card].is-open").forEach((card) => {
+        const hadFocus = card.contains(document.activeElement);
+        setOpen(card, false);
+        if (hadFocus) card.querySelector<HTMLButtonElement>("[data-ic-toggle]")?.focus();
+      });
     });
   });
-
-  // Luz que sigue al cursor (solo ratón)
-  document.addEventListener(
-    "pointermove",
-    (event) => {
-      if (event.pointerType !== "mouse") return;
-      const card = (event.target as Element | null)?.closest<HTMLElement>("[data-ic-card]");
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--ic-mx", `${event.clientX - rect.left}px`);
-      card.style.setProperty("--ic-my", `${event.clientY - rect.top}px`);
-    },
-    { passive: true },
-  );
 </script>
 
 <style>
-  /* Tokens tomados de la paleta del proyecto (ver src/styles/global.css):
-     brand-blue-deep es la variante atenuada reservada para fondos grandes
-     de acento, brand-ink es el texto/tinta oscura estándar del sitio. El
-     proyecto no tiene sistema de modo oscuro (sin variante `dark:` ni
-     toggle), así que esta tarjeta es de tema único, como el resto del sitio. */
   .impact-card {
-    --ic-accent: var(--color-brand-blue-deep);
-    --ic-on-accent: #ffffff;
-    --ic-ease: cubic-bezier(0.77, 0, 0.18, 1);
-    --ic-btn: 3.25rem;
-    --ic-btn-gap: 1.25rem;
-    --ic-origin: calc(100% - var(--ic-btn-gap) - var(--ic-btn) / 2) calc(100% - var(--ic-btn-gap) - var(--ic-btn) / 2);
+    --ic-apple-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --ic-btn: 2.625rem; /* 42px */
+    --ic-btn-gap: 1.375rem;
 
     position: relative;
     isolation: isolate;
     overflow: hidden;
     height: 100%;
-    min-height: 27rem;
-    border-radius: 1.5rem;
+    min-height: 29rem;
+    border-radius: 1.75rem; /* 28px */
     background-color: var(--color-brand-ink);
     color: #ffffff;
-    box-shadow: 0 8px 32px rgb(10 10 35 / 0.12);
-    transition: transform 0.5s var(--ic-ease);
+    box-shadow:
+      0 14px 36px -10px rgb(10 10 35 / 0.14),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition:
+      transform 420ms var(--ic-apple-ease),
+      box-shadow 420ms var(--ic-apple-ease);
   }
 
+  .impact-card:not(.is-open) {
+    cursor: pointer;
+  }
+
+  .impact-card:not(.is-open):hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 22px 48px -12px rgb(10 10 35 / 0.2),
+      inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+
+  /* Fotografía viva: zoom orgánico sutil en hover y un poco más profundo al abrir */
   .impact-card__cover {
     position: absolute;
     inset: 0;
@@ -283,60 +284,47 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     height: 100%;
     object-fit: cover;
     object-position: var(--ic-focal, center);
+    transform: scale(1);
+    transition: transform 620ms var(--ic-apple-ease);
   }
 
-  /* Luz que sigue al cursor */
-  .impact-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: radial-gradient(
-      22rem circle at var(--ic-mx, 50%) var(--ic-my, 0%),
-      rgb(255 255 255 / 0.12),
-      transparent 70%
-    );
-    opacity: 0;
-    transition: opacity 0.4s ease;
+  .impact-card:not(.is-open):hover .impact-card__cover {
+    transform: scale(1.025);
   }
 
-  .impact-card:not(.is-open) {
-    cursor: pointer;
+  .impact-card.is-open .impact-card__cover {
+    transform: scale(1.06);
   }
 
-  .impact-card:not(.is-open):hover {
-    transform: translateY(-4px);
-  }
-
-  .impact-card:hover::before {
-    opacity: 1;
-  }
-
-  /* Degradado permanente sobre la foto, para que el texto siempre sea legible */
+  /* Scrim en 2 zonas con brand-ink (#0A0A23) para contraste real sobre camisas/batas claras,
+     dejando libre y luminoso el centro donde están los rostros. */
   .impact-card__scrim {
     position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: linear-gradient(
-      to top,
-      rgb(0 0 0 / 0.85) 0%,
-      rgb(0 0 0 / 0.55) 32%,
-      rgb(0 0 0 / 0.1) 60%,
-      rgb(0 0 0 / 0.35) 100%
-    );
-    transition:
-      opacity 0.45s ease 0.3s,
-      filter 0.45s ease 0.3s;
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(10 10 35 / 0.62) 0%,
+        rgb(10 10 35 / 0.18) 15%,
+        transparent 28%
+      ),
+      linear-gradient(
+        to top,
+        rgb(10 10 35 / 0.94) 0%,
+        rgb(10 10 35 / 0.78) 22%,
+        rgb(10 10 35 / 0.3) 44%,
+        transparent 62%
+      );
+    transition: opacity 320ms var(--ic-apple-ease);
   }
 
-  .is-open .impact-card__scrim {
+  .impact-card.is-open .impact-card__scrim {
     opacity: 0;
-    transition-delay: 0s;
   }
 
-  /* ---------- Cara frontal ---------- */
+  /* ── Cara frontal ─────────────────────────────────────────────────────── */
   .impact-card__front {
     position: absolute;
     inset: 0;
@@ -344,92 +332,90 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 1.75rem;
+    padding: 1.625rem 1.75rem;
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0px);
     transition:
-      opacity 0.45s ease 0.3s,
-      transform 0.7s var(--ic-ease) 0.2s,
-      filter 0.45s ease 0.3s;
+      opacity 280ms var(--ic-apple-ease) 80ms,
+      translate 340ms var(--ic-apple-ease) 80ms,
+      filter 260ms var(--ic-apple-ease) 80ms;
   }
 
-  .is-open .impact-card__front {
+  .impact-card.is-open .impact-card__front {
     opacity: 0;
-    transform: scale(0.94);
-    filter: blur(4px);
-    transition-delay: 0s;
+    translate: 0 -8px;
+    filter: blur(5px);
+    pointer-events: none;
+    transition:
+      opacity 180ms ease 0ms,
+      translate 220ms var(--ic-apple-ease) 0ms,
+      filter 180ms ease 0ms;
   }
 
-  .impact-card__badge {
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 50%;
-    background: var(--ic-accent);
-    color: var(--ic-on-accent);
-    transition: transform 0.6s var(--ic-ease);
-  }
-
-  .impact-card__badge :global(svg) {
-    width: 1.625rem;
-    height: 1.625rem;
-  }
-
-  .impact-card:not(.is-open):hover .impact-card__badge {
-    transform: rotate(-8deg) scale(1.06);
+  .impact-card__eyebrow {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.92);
+    text-shadow: 0 1px 8px rgb(10 10 35 / 0.45);
   }
 
   .impact-card__bottom {
     position: relative;
-    padding-right: calc(var(--ic-btn) + 0.5rem);
+    padding-right: calc(var(--ic-btn) + 0.75rem);
   }
 
   .impact-card__stat {
     margin: 0;
-    line-height: 0.9;
+    line-height: 1;
   }
 
   .impact-card__stat-value {
     font-family: var(--font-display);
-    font-size: clamp(2.75rem, 5vw, 3.75rem);
+    font-size: clamp(2.75rem, 4.4vw, 3.375rem);
     font-weight: 900;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     color: #ffffff;
-    text-shadow: 0 2px 18px rgb(0 0 0 / 0.35);
     font-variant-numeric: tabular-nums;
   }
 
   .impact-card__stat-label {
-    margin: 0.5rem 0 1rem;
+    margin: 0.5rem 0 0;
     font-size: 0.9375rem;
-    line-height: 1.35;
-    color: rgb(255 255 255 / 0.85);
-    max-width: 30ch;
+    font-weight: 500;
+    line-height: 1.42;
+    letter-spacing: -0.005em;
+    color: rgb(255 255 255 / 0.88);
+    max-width: 26ch;
   }
 
-  .impact-card__title {
-    font-family: var(--font-display);
-    font-weight: 900;
-    margin: 0;
-    font-size: 1.375rem;
-    line-height: 1.15;
-    text-wrap: balance;
-  }
-
-  /* ---------- Panel revelado ---------- */
+  /* ── Panel revelado: Materialize Dark Frosted Glass (apple-design §12) ─ */
   .impact-card__panel {
     position: absolute;
     inset: 0;
     z-index: 3;
-    background: var(--ic-accent);
-    color: var(--ic-on-accent);
-    clip-path: circle(0px at var(--ic-origin));
-    transition: clip-path 0.55s var(--ic-ease) 0.15s;
+    background-color: rgb(10 10 35 / 0.84);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 280ms var(--ic-apple-ease),
+      visibility 0s linear 280ms;
   }
 
-  .is-open .impact-card__panel {
-    clip-path: circle(150% at var(--ic-origin));
-    transition-duration: 0.8s;
-    transition-delay: 0s;
+  .impact-card.is-open .impact-card__panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 360ms var(--ic-apple-ease),
+      visibility 0s linear 0s;
   }
 
   .impact-card__panel-inner {
@@ -437,58 +423,80 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 1.75rem;
+    padding: 1.75rem 1.75rem 4.5rem;
     display: flex;
     flex-direction: column;
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
   }
 
-  .impact-card__panel-title {
-    font-family: var(--font-display);
-    font-weight: 900;
-    margin: 0 0 0.75rem;
-    font-size: 1.25rem;
-    line-height: 1.2;
+  .impact-card__panel-eyebrow {
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.58);
+  }
+
+  .impact-card__panel-stat {
+    margin: 0 0 1rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+  }
+
+  .impact-card__panel-stat-num {
+    color: var(--color-brand-yellow);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .impact-card__paragraph {
-    margin: 0;
+    margin: 0 0 1.25rem;
     font-size: 0.9375rem;
-    line-height: 1.6;
-    color: rgb(255 255 255 / 0.92);
+    line-height: 1.62;
+    letter-spacing: -0.005em;
+    color: rgb(255 255 255 / 0.88);
   }
 
   .impact-card__quote {
     margin: auto 0 0;
-    padding-top: 1.25rem;
-    padding-right: calc(var(--ic-btn) + 0.5rem);
-    font-family: ui-serif, Georgia, serif;
-    font-style: italic;
-    font-size: 0.9375rem;
-    line-height: 1.55;
-    color: rgb(255 255 255 / 0.85);
+    padding: 0.125rem 2.75rem 0.125rem 0.875rem;
+    border-left: 2px solid rgb(254 237 35 / 0.8);
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: rgb(255 255 255 / 0.78);
   }
 
-  /* Entrada escalonada del contenido */
+  /* ── Coreografía Apple del texto (Blur-Up Reveal, interrumpible) ─────── */
   .impact-card [data-reveal] {
     opacity: 0;
-    transform: translateY(14px);
+    translate: 0 12px;
+    filter: blur(6px);
     transition:
-      opacity 0.2s ease,
-      transform 0.2s ease;
+      opacity 140ms ease 0ms,
+      translate 160ms ease 0ms,
+      filter 140ms ease 0ms;
   }
 
   .impact-card.is-open [data-reveal] {
     opacity: 1;
-    transform: none;
+    translate: 0 0;
+    filter: blur(0px);
     transition:
-      opacity 0.5s ease,
-      transform 0.7s var(--ic-ease);
-    transition-delay: calc(280ms + var(--i, 0) * 90ms);
+      opacity 380ms var(--ic-apple-ease),
+      translate 440ms var(--ic-apple-ease),
+      filter 360ms var(--ic-apple-ease);
+    transition-delay: calc(85ms + var(--i, 0) * 55ms);
   }
 
-  /* ---------- Botón + / X ---------- */
+  /* ── Botón circular + / × estilo Apple ────────────────────────────────── */
   .impact-card__toggle {
     position: absolute;
     right: var(--ic-btn-gap);
@@ -499,82 +507,86 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     width: var(--ic-btn);
     height: var(--ic-btn);
     padding: 0;
-    border-radius: 50%;
-    border: 2px solid #ffffff;
-    background: rgb(255 255 255 / 0.08);
-    backdrop-filter: blur(6px);
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    background-color: rgb(24 25 40 / 0.72);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
     color: #ffffff;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.24);
     cursor: pointer;
     transition:
-      background-color 0.3s ease,
-      color 0.3s ease;
-  }
-
-  .impact-card__toggle svg {
-    width: 1.375rem;
-    height: 1.375rem;
-    transition: transform 0.7s var(--ic-ease);
+      background-color 240ms var(--ic-apple-ease),
+      border-color 240ms var(--ic-apple-ease),
+      color 240ms var(--ic-apple-ease),
+      transform 140ms ease;
   }
 
   .impact-card__toggle:hover {
-    background: #ffffff;
-    color: var(--ic-accent);
+    background-color: rgb(40 42 64 / 0.88);
+    border-color: rgb(255 255 255 / 0.3);
   }
 
-  /* Anillo de foco: brand-yellow, igual que el resto de controles del sitio */
+  .impact-card__toggle:active {
+    transform: scale(0.92);
+  }
+
+  .impact-card.is-open .impact-card__toggle {
+    background-color: #ffffff;
+    border-color: transparent;
+    color: var(--color-brand-ink);
+  }
+
+  .impact-card.is-open .impact-card__toggle:hover {
+    background-color: rgb(255 255 255 / 0.9);
+  }
+
+  .impact-card__toggle svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    transition: transform 380ms var(--ic-apple-ease);
+  }
+
+  .impact-card.is-open .impact-card__toggle svg {
+    transform: rotate(45deg);
+  }
+
   .impact-card__toggle:focus-visible {
     outline: 2px solid var(--color-brand-yellow);
     outline-offset: 3px;
   }
 
-  .impact-card__toggle::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    border: 2px solid #ffffff;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .impact-card:not(.is-open):hover .impact-card__toggle::after {
-    animation: ic-ping 1.8s var(--ic-ease) infinite;
-  }
-
-  @keyframes ic-ping {
-    0% {
-      transform: scale(1);
-      opacity: 0.45;
+  @media (prefers-reduced-transparency: reduce) {
+    .impact-card__panel {
+      background-color: rgb(10 10 35 / 0.96);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
-    80%,
-    100% {
-      transform: scale(1.55);
-      opacity: 0;
+    .impact-card__toggle {
+      background-color: rgb(10 10 35 / 0.92);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
   }
 
-  .is-open .impact-card__toggle svg {
-    transform: rotate(135deg);
-  }
-
-  /* ---------- Movimiento reducido ---------- */
   @media (prefers-reduced-motion: reduce) {
     .impact-card,
+    .impact-card__cover,
     .impact-card__front,
     .impact-card__scrim,
     .impact-card__panel,
-    .impact-card__badge,
+    .impact-card__toggle,
     .impact-card__toggle svg,
     .impact-card [data-reveal],
     .impact-card.is-open [data-reveal] {
       transition-duration: 0.01ms !important;
       transition-delay: 0s !important;
+      filter: none !important;
     }
-    .impact-card:not(.is-open):hover {
+    .impact-card:not(.is-open):hover,
+    .impact-card:not(.is-open):hover .impact-card__cover,
+    .impact-card.is-open .impact-card__cover {
       transform: none;
-    }
-    .impact-card:not(.is-open):hover .impact-card__toggle::after {
-      animation: none;
     }
   }
 </style>

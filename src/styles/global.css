@@ -150,16 +150,6 @@ html {
   background-color: rgb(10 10 35 / 0.08);
 }
 
-.ham-bar {
-  display: block;
-  width: 1.25rem;
-  height: 2px;
-  border-radius: 9999px;
-  background-color: white;
-  transition: background-color 0.3s ease;
-}
-#site-header[data-scrolled="true"] .ham-bar { background-color: #0A0A23; }
-
 /* ── Base ─────────────────────────────────────────────────────────────── */
 body {
   overflow-x: hidden;

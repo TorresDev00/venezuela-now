@@ -1,19 +1,23 @@
 ---
 import LanguageSwitcher from "./LanguageSwitcher.astro";
-import { getLangFromUrl, useTranslations, useTranslatedPath } from "../i18n/utils";
+import { languages } from "../i18n/ui";
+import {
+  getLangFromUrl,
+  getRouteKeyFromUrl,
+  useTranslations,
+  useTranslatedPath,
+} from "../i18n/utils";
 
 interface Props {
   // "hero": transparente sobre el Hero oscuro del home, pasa a sólido solo
-  // al hacer scroll (comportamiento original). "solid": siempre con fondo
-  // claro y texto brand-ink — para cualquier página sin Hero oscuro detrás
-  // (noticias, about, donate...), donde el header transparente quedaba
-  // texto blanco sobre fondo blanco. Por defecto "solid" porque es la
-  // variante segura; el home la pisa explícitamente con "hero".
+  // al hacer scroll. "solid": siempre con fondo claro y texto brand-ink —
+  // para cualquier página sin Hero oscuro detrás (noticias, about, donate...).
   variant?: "hero" | "solid";
 }
 const { variant = "solid" } = Astro.props;
 
 const lang = getLangFromUrl(Astro.url);
+const routeKey = getRouteKeyFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 const homePath = translatePath("home");
@@ -22,6 +26,14 @@ const isHome = Astro.url.pathname === homePath;
 function navHref(anchorId: string) {
   return isHome ? `#${anchorId}` : `${homePath}#${anchorId}`;
 }
+
+const mobileLinks = [
+  { href: navHref("situacion"), label: t("nav.ourWork"), accent: false },
+  { href: navHref("involucrarse"), label: t("nav.getInvolved"), accent: false },
+  { href: translatePath("news"), label: t("nav.news"), accent: false },
+  { href: navHref("acerca"), label: t("nav.about"), accent: false },
+  { href: translatePath("donate"), label: t("nav.donate"), accent: true },
+];
 ---
 
 <header
@@ -29,136 +41,352 @@ function navHref(anchorId: string) {
   class="fixed top-0 left-0 right-0 z-50"
   data-variant={variant}
   data-scrolled={variant === "solid" ? "true" : "false"}
+  data-menu-open="false"
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <div class="relative z-50 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
-
-      <!-- Logo -->
-      <a href={homePath} aria-label={t("nav.homeAria")} class="flex-shrink-0">
-        {
-          variant === "solid" ? (
-            // El wordmark "Venezuela" del logo viene en blanco dentro del
-            // propio archivo (pensado para ir sobre el Hero oscuro) — sin un
-            // asset alterno, se vuelve ilegible sobre un header claro. Un
-            // chip brand-ink detrás del logo le da el contraste que el
-            // archivo no trae, sin tocar el asset ni inventar uno nuevo.
-            <span class="inline-flex items-center rounded-xl bg-brand-ink px-2.5 py-1.5">
-              <img
-                src="/logo.webp"
-                alt="Venezuela NOW"
-                class="h-10 w-auto"
-                width="420" height="120"
-                loading="eager"
-              />
-            </span>
-          ) : (
-            <img
-              src="/logo.webp"
-              alt="Venezuela NOW"
-              class="h-16 w-auto drop-shadow-sm"
-              width="420" height="120"
-              loading="eager"
-            />
-          )
-        }
+      <!-- Logo: alterna suavemente entre wordmark blanco (sobre Hero oscuro) y wordmark brand-ink (al hacer scroll o en header solid) -->
+      <a
+        href={homePath}
+        aria-label={t("nav.homeAria")}
+        class="header-logo relative inline-grid items-center flex-shrink-0 transition-opacity duration-200"
+      >
+        <img
+          src="/logo.webp"
+          alt="Venezuela NOW"
+          class="logo-on-dark col-start-1 row-start-1 h-14 sm:h-15 w-auto drop-shadow-sm transition-opacity duration-250"
+          width="420"
+          height="120"
+          loading="eager"
+        />
+        <img
+          src="/logo-dark.webp"
+          alt=""
+          aria-hidden="true"
+          class="logo-on-light col-start-1 row-start-1 h-14 sm:h-15 w-auto transition-opacity duration-250"
+          width="420"
+          height="120"
+          loading="eager"
+        />
       </a>
 
       <!-- Desktop nav -->
       <nav class="hidden md:flex items-center gap-8" aria-label={t("nav.ourWork")}>
-        <a href={navHref("situacion")}   class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.ourWork")}</a>
-        <a href={navHref("involucrarse")} class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.getInvolved")}</a>
-        <a href={navHref("acerca")}      class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow">{t("nav.about")}</a>
+        <a
+          href={navHref("situacion")}
+          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          >{t("nav.ourWork")}</a
+        >
+        <a
+          href={navHref("involucrarse")}
+          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          >{t("nav.getInvolved")}</a
+        >
+        <a
+          href={translatePath("news")}
+          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          >{t("nav.news")}</a
+        >
+        <a
+          href={navHref("acerca")}
+          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          >{t("nav.about")}</a
+        >
       </nav>
 
-      <!-- Right controls -->
+      <!-- Right controls: en móvil solo el botón de 2 líneas (= → ×); idioma y Donar viven en desktop o dentro de la cortina -->
       <div class="flex items-center gap-3">
-        <LanguageSwitcher />
+        <div class="hidden md:block">
+          <LanguageSwitcher />
+        </div>
         <a
           href={translatePath("donate")}
-          class="inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-ink text-sm font-bold px-5 py-2 hover:brightness-105 active:scale-95 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+          class="hidden md:inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-ink text-sm font-bold px-5 py-2 hover:brightness-105 active:scale-95 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
         >
           {t("nav.donate")}
         </a>
-        <!-- Hamburger (mobile) -->
+
+        <!-- Botón de 2 líneas estilo Apple (= → ×) -->
         <button
           id="menu-btn"
           type="button"
-          class="md:hidden flex flex-col justify-center items-center gap-1.5 w-10 h-10 rounded-lg"
+          class="md:hidden relative flex items-center justify-center w-10 h-10 -mr-1.5 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
           aria-expanded="false"
           aria-controls="mobile-menu"
           aria-label={t("nav.openMenu")}
+          data-label-open={t("nav.openMenu")}
+          data-label-close={t("nav.closeMenu")}
         >
-          <span class="ham-bar"></span>
-          <span class="ham-bar"></span>
-          <span class="ham-bar"></span>
+          <span class="ham-line ham-line-top" aria-hidden="true"></span>
+          <span class="ham-line ham-line-bottom" aria-hidden="true"></span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Mobile menu -->
-  <div id="mobile-menu" class="md:hidden hidden" aria-hidden="true">
-    <div class="bg-brand-ink/97 backdrop-blur-xl px-6 pb-6 pt-2 border-t border-white/10">
-      <nav class="flex flex-col" aria-label={t("nav.ourWork")}>
-        <a href={navHref("situacion")}   class="py-4 text-white/90 font-medium text-base border-b border-white/10 hover:text-white transition-colors">{t("nav.ourWork")}</a>
-        <a href={navHref("involucrarse")} class="py-4 text-white/90 font-medium text-base border-b border-white/10 hover:text-white transition-colors">{t("nav.getInvolved")}</a>
-        <a href={navHref("acerca")}      class="py-4 text-white/90 font-medium text-base hover:text-white transition-colors">{t("nav.about")}</a>
-        <a
-          href={translatePath("donate")}
-          class="mt-5 inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-ink font-bold text-base px-6 py-3.5 hover:brightness-105 transition-all"
-        >
-          {t("nav.donate")}
-        </a>
-        <div class="mt-5 pt-5 border-t border-white/10 flex justify-center">
-          <LanguageSwitcher variant="dark" />
-        </div>
+  <!-- Cortina móvil pantalla completa estilo Apple:
+       1) El fondo #FBFBFD baja primero de arriba a abajo (clip-path).
+       2) Cuando el fondo termina de bajar, emergen los títulos en cascada limpia. -->
+  <div
+    id="mobile-menu"
+    class="mobile-curtain md:hidden fixed inset-0 z-40 h-dvh w-full bg-[#FBFBFD]"
+    data-open="false"
+    aria-hidden="true"
+  >
+    <div class="flex flex-col justify-between h-full overflow-y-auto pt-20 pb-12 px-10">
+      <nav aria-label={t("nav.ourWork")}>
+        <ul class="flex flex-col gap-4">
+          {
+            mobileLinks.map((item, i) => (
+              <li
+                class="mobile-nav-item"
+                style={`--item-index: ${i}`}
+              >
+                <a
+                  href={item.href}
+                  class:list={[
+                    "inline-flex items-center gap-2 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.02em] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue rounded-md",
+                    item.accent
+                      ? "text-brand-blue hover:text-brand-ink"
+                      : "text-brand-ink hover:text-brand-blue",
+                  ]}
+                >
+                  <span>{item.label}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
       </nav>
+
+      <!-- Selector de idioma limpio e integrado al pie de la cortina -->
+      <div
+        class="mobile-nav-item pt-8"
+        style={`--item-index: ${mobileLinks.length}`}
+      >
+        <nav aria-label={t("nav.langLabel")} class="flex items-center gap-5">
+          {
+            Object.entries(languages).map(([code, label]) => (
+              <a
+                href={translatePath(routeKey, code as keyof typeof languages)}
+                hreflang={code}
+                aria-current={code === lang ? "true" : undefined}
+                data-lang-switch
+                class:list={[
+                  "text-[17px] tracking-[-0.01em] transition-colors duration-150",
+                  code === lang
+                    ? "font-semibold text-brand-ink"
+                    : "font-medium text-slate-400 hover:text-brand-ink",
+                ]}
+              >
+                {label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
     </div>
   </div>
 </header>
 
+<style>
+  /* Alternancia limpia del logo según el fondo del header */
+  .logo-on-dark {
+    opacity: 1;
+  }
+  .logo-on-light {
+    opacity: 0;
+  }
+  #site-header[data-scrolled="true"] .logo-on-dark {
+    opacity: 0;
+  }
+  #site-header[data-scrolled="true"] .logo-on-light {
+    opacity: 1;
+  }
+
+  /* Al abrir el menú en móvil, el header superior no dibuja sombra ni barra aparte
+     para fundirse en un solo lienzo continuo con la cortina #FBFBFD, igual que apple.com. */
+  #site-header[data-menu-open="true"] {
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  @media (max-width: 767px) {
+    #site-header[data-menu-open="true"] .header-logo {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  /* ── Icono de 2 líneas estilo Apple (= → ×) ────────────────────────────
+     Coreografía en 2 fases usando propiedades individuales `translate` y `rotate`:
+     - Abrir: primero las 2 líneas se juntan en el centro (translate → 0) y
+       enseguida rotan a ±45° para formar la X.
+     - Cerrar: primero deshacen el giro (rotate → 0°) y luego se separan a ±3.5px. */
+  .ham-line {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 1.5px;
+    margin-left: -9px;
+    margin-top: -0.75px;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    rotate: 0deg;
+    transition:
+      rotate 180ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+      translate 200ms cubic-bezier(0.32, 0.72, 0, 1) 130ms,
+      background-color 240ms ease;
+  }
+  .ham-line-top {
+    translate: 0 -3.5px;
+  }
+  .ham-line-bottom {
+    translate: 0 3.5px;
+  }
+
+  #site-header[data-scrolled="true"] .ham-line,
+  #site-header[data-menu-open="true"] .ham-line {
+    background-color: #0a0a23;
+  }
+
+  #site-header[data-menu-open="true"] .ham-line {
+    translate: 0 0;
+    transition:
+      translate 160ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+      rotate 240ms cubic-bezier(0.32, 0.72, 0, 1) 120ms,
+      background-color 200ms ease;
+  }
+  #site-header[data-menu-open="true"] .ham-line-top {
+    rotate: 45deg;
+  }
+  #site-header[data-menu-open="true"] .ham-line-bottom {
+    rotate: -45deg;
+  }
+
+  /* ── Cortina pantalla completa (despliegue vertical de arriba a abajo) ─ */
+  .mobile-curtain {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      clip-path 380ms cubic-bezier(0.32, 0.72, 0, 1) 110ms,
+      visibility 0s linear 490ms;
+  }
+  .mobile-curtain[data-open="true"] {
+    clip-path: inset(0 0 0% 0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      clip-path 420ms cubic-bezier(0.32, 0.72, 0, 1) 0ms,
+      visibility 0s linear 0s;
+  }
+
+  /* ── Títulos: esperan a que baje el background (340ms+) y aparecen limpios ─ */
+  .mobile-nav-item {
+    opacity: 0;
+    translate: 0 -8px;
+    transition:
+      opacity 130ms ease 0ms,
+      translate 130ms ease 0ms;
+  }
+  .mobile-curtain[data-open="true"] .mobile-nav-item {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 300ms cubic-bezier(0.32, 0.72, 0, 1),
+      translate 340ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition-delay: calc(340ms + var(--item-index, 0) * 40ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ham-line,
+    #site-header[data-menu-open="true"] .ham-line {
+      transition: background-color 150ms ease;
+    }
+    .mobile-curtain,
+    .mobile-curtain[data-open="true"] {
+      clip-path: none;
+      opacity: 0;
+      transition: opacity 180ms ease, visibility 0s linear 180ms;
+    }
+    .mobile-curtain[data-open="true"] {
+      opacity: 1;
+      transition: opacity 180ms ease, visibility 0s linear 0s;
+    }
+    .mobile-nav-item,
+    .mobile-curtain[data-open="true"] .mobile-nav-item {
+      translate: none;
+      transition: opacity 150ms ease;
+      transition-delay: 0ms;
+    }
+  }
+</style>
+
 <script>
-  // astro:page-load dispara en la carga inicial y tras cada navegación por
-  // View Transitions — el header ya no persiste entre páginas (su contenido
-  // depende del idioma), así que este script debe volver a atar los
-  // listeners al nuevo DOM en cada navegación.
-  // `window` sobrevive a la navegación (a diferencia del header, que se
-  // recrea en cada página) — sin quitar el listener anterior, cada
-  // navegación acumularía otro más.
   let scrollHandler: (() => void) | null = null;
+  let keydownHandler: ((e: KeyboardEvent) => void) | null = null;
+  let resizeHandler: (() => void) | null = null;
 
-  document.addEventListener('astro:page-load', () => {
-    const header    = document.getElementById('site-header')!;
-    const menuBtn   = document.getElementById('menu-btn')!;
-    const mobileMenu = document.getElementById('mobile-menu')!;
+  document.addEventListener("astro:before-swap", () => {
+    document.documentElement.style.overflow = "";
+  });
 
-    if (scrollHandler) window.removeEventListener('scroll', scrollHandler);
-    // La variante "solid" ya nace con data-scrolled="true" (ver frontmatter)
-    // y debe quedarse así siempre — solo "hero" (el home) alterna el estado
-    // según el scroll real.
-    if (header.dataset.variant === 'hero') {
+  document.addEventListener("astro:page-load", () => {
+    const header = document.getElementById("site-header");
+    const menuBtn = document.getElementById("menu-btn");
+    const mobileMenu = document.getElementById("mobile-menu");
+    if (!header || !menuBtn || !mobileMenu) return;
+
+    if (scrollHandler) window.removeEventListener("scroll", scrollHandler);
+    if (keydownHandler) window.removeEventListener("keydown", keydownHandler);
+    if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+
+    if (header.dataset.variant === "hero") {
       scrollHandler = () => {
         header.dataset.scrolled = String(window.scrollY > 40);
       };
-      window.addEventListener('scroll', scrollHandler, { passive: true });
+      window.addEventListener("scroll", scrollHandler, { passive: true });
       scrollHandler();
     }
 
     let isOpen = false;
-    menuBtn.addEventListener('click', () => {
-      isOpen = !isOpen;
-      mobileMenu.classList.toggle('hidden', !isOpen);
-      mobileMenu.setAttribute('aria-hidden', String(!isOpen));
-      menuBtn.setAttribute('aria-expanded', String(isOpen));
+
+    function setMenuOpen(next: boolean) {
+      isOpen = next;
+      header!.dataset.menuOpen = String(isOpen);
+      mobileMenu!.dataset.open = String(isOpen);
+      mobileMenu!.setAttribute("aria-hidden", String(!isOpen));
+      menuBtn!.setAttribute("aria-expanded", String(isOpen));
+      const label = isOpen
+        ? menuBtn!.dataset.labelClose
+        : menuBtn!.dataset.labelOpen;
+      if (label) menuBtn!.setAttribute("aria-label", label);
+      document.documentElement.style.overflow = isOpen ? "hidden" : "";
+    }
+
+    menuBtn.addEventListener("click", () => setMenuOpen(!isOpen));
+
+    mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setMenuOpen(false));
     });
 
-    mobileMenu.querySelectorAll('a').forEach(link =>
-      link.addEventListener('click', () => {
-        isOpen = false;
-        mobileMenu.classList.add('hidden');
-        mobileMenu.setAttribute('aria-hidden', 'true');
-        menuBtn.setAttribute('aria-expanded', 'false');
-      })
-    );
+    keydownHandler = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        setMenuOpen(false);
+        menuBtn.focus();
+      }
+    };
+    window.addEventListener("keydown", keydownHandler);
+
+    resizeHandler = () => {
+      if (window.innerWidth >= 768 && isOpen) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("resize", resizeHandler, { passive: true });
   });
 </script>
