@@ -6,6 +6,7 @@ import {
   getRouteKeyFromUrl,
   useTranslations,
   useTranslatedPath,
+  type Lang,
 } from "../i18n/utils";
 
 interface Props {
@@ -13,26 +14,64 @@ interface Props {
   // al hacer scroll. "solid": siempre con fondo claro y texto brand-ink —
   // para cualquier página sin Hero oscuro detrás (noticias, about, donate...).
   variant?: "hero" | "solid";
+  // Override opcional de URLs por idioma (p. ej. artículos con slugs propios)
+  langUrls?: Partial<Record<Lang, string>>;
 }
-const { variant = "solid" } = Astro.props;
+const { variant = "solid", langUrls } = Astro.props;
 
 const lang = getLangFromUrl(Astro.url);
 const routeKey = getRouteKeyFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 const homePath = translatePath("home");
-const isHome = Astro.url.pathname === homePath;
+const normalizedPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const normalizedHome = homePath.replace(/\/$/, "") || "/";
+const isHome = normalizedPath === normalizedHome;
+const isNewsRoute =
+  normalizedPath.startsWith("/news") || normalizedPath.startsWith("/es/noticias");
 
 function navHref(anchorId: string) {
   return isHome ? `#${anchorId}` : `${homePath}#${anchorId}`;
 }
 
+// Orden exacto de arriba hacia abajo en el Home:
+// Nuestro trabajo (#respuesta) → Quiénes somos (#quienes-somos) → Ministerios (#ministerios-showcase) → Noticias (#historias o /news)
+const desktopLinks = [
+  {
+    href: navHref("respuesta"),
+    label: t("nav.ourWork"),
+    section: "respuesta",
+    active: false,
+  },
+  {
+    href: navHref("quienes-somos"),
+    label: t("nav.about"),
+    section: "quienes-somos",
+    active: false,
+  },
+  {
+    href: navHref("ministerios-showcase"),
+    label: t("nav.ministries"),
+    section: "ministerios-showcase",
+    active: false,
+  },
+  {
+    href: isHome ? "#historias" : translatePath("news"),
+    label: t("nav.news"),
+    section: "historias",
+    active: isNewsRoute,
+  },
+];
+
 const mobileLinks = [
-  { href: navHref("situacion"), label: t("nav.ourWork"), accent: false },
-  { href: navHref("involucrarse"), label: t("nav.getInvolved"), accent: false },
-  { href: translatePath("news"), label: t("nav.news"), accent: false },
-  { href: navHref("acerca"), label: t("nav.about"), accent: false },
-  { href: translatePath("donate"), label: t("nav.donate"), accent: true },
+  ...desktopLinks.map((l) => ({ ...l, accent: false })),
+  {
+    href: translatePath("donate"),
+    label: t("nav.donate"),
+    section: "",
+    active: routeKey === "donate",
+    accent: true,
+  },
 ];
 ---
 
@@ -42,6 +81,7 @@ const mobileLinks = [
   data-variant={variant}
   data-scrolled={variant === "solid" ? "true" : "false"}
   data-menu-open="false"
+  data-is-home={String(isHome)}
 >
   <div class="relative z-50 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
@@ -49,6 +89,7 @@ const mobileLinks = [
       <a
         href={homePath}
         aria-label={t("nav.homeAria")}
+        data-home-logo
         class="header-logo relative inline-grid items-center flex-shrink-0 transition-opacity duration-200"
       >
         <img
@@ -71,33 +112,26 @@ const mobileLinks = [
       </a>
 
       <!-- Desktop nav -->
-      <nav class="hidden md:flex items-center gap-8" aria-label={t("nav.ourWork")}>
-        <a
-          href={navHref("situacion")}
-          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-          >{t("nav.ourWork")}</a
-        >
-        <a
-          href={navHref("involucrarse")}
-          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-          >{t("nav.getInvolved")}</a
-        >
-        <a
-          href={translatePath("news")}
-          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-          >{t("nav.news")}</a
-        >
-        <a
-          href={navHref("acerca")}
-          class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-          >{t("nav.about")}</a
-        >
+      <nav class="hidden md:flex items-center gap-2" aria-label={t("footer.navHeading")}>
+        {
+          desktopLinks.map((item) => (
+            <a
+              href={item.href}
+              data-nav-section={item.section}
+              data-active={item.active ? "true" : "false"}
+              aria-current={item.active ? "page" : undefined}
+              class="header-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            >
+              {item.label}
+            </a>
+          ))
+        }
       </nav>
 
       <!-- Right controls: en móvil solo el botón de 2 líneas (= → ×); idioma y Donar viven en desktop o dentro de la cortina -->
       <div class="flex items-center gap-3">
         <div class="hidden md:block">
-          <LanguageSwitcher />
+          <LanguageSwitcher langUrls={langUrls} />
         </div>
         <a
           href={translatePath("donate")}
@@ -166,22 +200,26 @@ const mobileLinks = [
       >
         <nav aria-label={t("nav.langLabel")} class="flex items-center gap-5">
           {
-            Object.entries(languages).map(([code, label]) => (
-              <a
-                href={translatePath(routeKey, code as keyof typeof languages)}
-                hreflang={code}
-                aria-current={code === lang ? "true" : undefined}
-                data-lang-switch
-                class:list={[
-                  "text-[17px] tracking-[-0.01em] transition-colors duration-150",
-                  code === lang
-                    ? "font-semibold text-brand-ink"
-                    : "font-medium text-slate-400 hover:text-brand-ink",
-                ]}
-              >
-                {label}
-              </a>
-            ))
+            Object.entries(languages).map(([code, label]) => {
+              const targetLang = code as Lang;
+              const href = langUrls?.[targetLang] ?? translatePath(routeKey, targetLang);
+              return (
+                <a
+                  href={href}
+                  hreflang={code}
+                  aria-current={code === lang ? "true" : undefined}
+                  data-lang-switch
+                  class:list={[
+                    "text-[17px] tracking-[-0.01em] transition-colors duration-150",
+                    code === lang
+                      ? "font-semibold text-brand-ink"
+                      : "font-medium text-slate-400 hover:text-brand-ink",
+                  ]}
+                >
+                  {label}
+                </a>
+              );
+            })
           }
         </nav>
       </div>
@@ -351,6 +389,59 @@ const mobileLinks = [
       };
       window.addEventListener("scroll", scrollHandler, { passive: true });
       scrollHandler();
+    }
+
+    // Logo click en Home: sube suavemente al tope sin recargar la página
+    const logoLink = header.querySelector<HTMLAnchorElement>("[data-home-logo]");
+    if (logoLink && header.dataset.isHome === "true") {
+      logoLink.addEventListener("click", (e) => {
+        if (window.scrollY > 10) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          if (window.location.hash) {
+            history.replaceState(null, "", window.location.pathname);
+          }
+        }
+      });
+    }
+
+    // Scroll-Spy en Home: marca suavemente la sección visible en el menú desktop
+    if (header.dataset.isHome === "true") {
+      const navItems = Array.from(
+        header.querySelectorAll<HTMLAnchorElement>("[data-nav-section]"),
+      );
+      const sectionIds = navItems
+        .map((a) => a.dataset.navSection || "")
+        .filter(Boolean);
+      const sectionEls = sectionIds
+        .map((id) => document.getElementById(id))
+        .filter((el): el is HTMLElement => el !== null);
+
+      if (sectionEls.length > 0) {
+        const updateActive = () => {
+          const offset = window.scrollY + 180;
+          let current = "";
+          for (const sec of sectionEls) {
+            if (sec.offsetTop <= offset) {
+              current = sec.id;
+            }
+          }
+          // Si estamos de vuelta en el Hero (arriba de la primera sección), limpia el activo
+          if (window.scrollY < 200) current = "";
+          navItems.forEach((a) => {
+            a.dataset.active = String(a.dataset.navSection === current);
+          });
+        };
+
+        const prevScroll = scrollHandler;
+        scrollHandler = () => {
+          if (prevScroll) prevScroll();
+          updateActive();
+        };
+        if (prevScroll) window.removeEventListener("scroll", prevScroll);
+        window.addEventListener("scroll", scrollHandler, { passive: true });
+        updateActive();
+      }
     }
 
     let isOpen = false;

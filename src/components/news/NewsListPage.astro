@@ -1,138 +1,113 @@
 ---
+/**
+ * NewsListPage — Archivo completo de Noticias estilo Apple Newsroom (100% estático)
+ *
+ * Incluye la misma pastilla deslizante con resorte Apple y transición fluida
+ * de tarjetas en el cliente (`?type=`) sin recargas de página.
+ */
 import Layout from "../../layouts/Layout.astro";
 import Header from "../Header.astro";
 import Footer from "../Footer.astro";
 import NewsCard from "./NewsCard.astro";
-import Pagination from "./Pagination.astro";
-import { getLangFromUrl, useTranslations, useTranslatedPath } from "../../i18n/utils";
-import { getPage, type ArticleKind } from "../../lib/news";
-
-interface Props {
-  type?: ArticleKind;
-  page: number;
-}
-
-const { type, page } = Astro.props;
+import { getLangFromUrl, useTranslations } from "../../i18n/utils";
+import { getAll, type ArticleKind } from "../../lib/news";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const translatePath = useTranslatedPath(lang);
 
-// Página 1 sin filtro: bento (feature + 2 side + 2 bottom = 5) + 10 grid =
-// 15 artículos. Cualquier otra combinación (página siguiente, o cualquier
-// filtro) es una grilla uniforme de 12 — ver nota en src/lib/news.ts.
-const PAGE_SIZE = 12;
-const BENTO_SIZE = 15;
-const isBentoPage = page === 1 && !type;
+const items = await getAll(lang);
+const heroItem = items[0];
+const restItems = items.slice(1);
 
-const start = isBentoPage ? 0 : type ? (page - 1) * PAGE_SIZE : BENTO_SIZE + (page - 2) * PAGE_SIZE;
-const limit = isBentoPage ? BENTO_SIZE : PAGE_SIZE;
-
-const { items, total } = await getPage(lang, { type, start, limit });
-
-const totalPages = type
-  ? Math.max(1, Math.ceil(total / PAGE_SIZE))
-  : total <= BENTO_SIZE
-    ? total > 0 ? 1 : 0
-    : 1 + Math.ceil((total - BENTO_SIZE) / PAGE_SIZE);
-
-// Página pedida más allá del total disponible (y no es la página 1 vacía
-// por falta de contenido todavía): no existe.
-if (page > 1 && page > totalPages) {
-  Astro.response.status = 404;
-}
-
-const bento = isBentoPage ? items.slice(0, 5) : [];
-const bentoFeature = bento[0];
-const bentoSideTop = bento[1];
-const bentoSideBottom = bento[2];
-const bentoBottomLeft = bento[3];
-const bentoBottomRight = bento[4];
-const gridItems = isBentoPage ? items.slice(5) : items;
-
-const CHIPS: { label: string; type?: ArticleKind }[] = [
-  { label: t("news.chipAll"), type: undefined },
-  { label: t("news.chipNews"), type: "news" },
-  { label: t("news.chipStory"), type: "story" },
-  { label: t("news.chipReport"), type: "report" },
+const CHIPS: { label: string; value: "all" | ArticleKind }[] = [
+  { label: t("news.chipAll"), value: "all" },
+  { label: t("news.chipNews"), value: "news" },
+  { label: t("news.chipStory"), value: "story" },
+  { label: t("news.chipReport"), value: "report" },
 ];
-
-function chipHref(chipType?: ArticleKind) {
-  return chipType ? `${translatePath("news")}?type=${chipType}` : translatePath("news");
-}
 ---
 
-<Layout title={t("newsPage.heading")}>
+<Layout title={`${t("newsPage.heading")} · Venezuela NOW`}>
   <Header />
-  <main id="main-content" class="pt-32 pb-24">
+  <main id="main-content" class="bg-[#F5F5F7] min-h-[75vh] pt-28 sm:pt-32 pb-24" data-newsroom-archive>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-end justify-between gap-6 mb-10 reveal">
-        <h1 class="font-display text-[44px] lg:text-[56px] font-black text-brand-ink">{t("newsPage.heading")}</h1>
+      <!-- Cabecera estilo Apple Newsroom con pastilla deslizante física -->
+      <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between mb-10 lg:mb-12">
+        <div>
+          <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#6E6E73] mb-2.5">
+            {t("stories.eyebrow")}
+          </p>
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] tracking-[-0.034em] text-[#1D1D1F]">
+            {t("newsPage.heading")}
+          </h1>
+        </div>
 
-        <nav class="flex flex-wrap gap-2" aria-label={t("newsPage.heading")}>
+        <div
+          class="na-seg-track relative inline-flex w-fit items-center rounded-full bg-black/[0.06] p-1 ring-1 ring-inset ring-black/[0.04]"
+          role="tablist"
+          aria-label={t("newsPage.heading")}
+          data-news-filter-nav
+        >
+          <span class="na-seg-thumb pointer-events-none" data-na-thumb aria-hidden="true"></span>
           {
-            CHIPS.map((chip) => {
-              const active = chip.type === type;
-              return (
-                <a
-                  href={chipHref(chip.type)}
-                  aria-current={active ? "page" : undefined}
-                  class={`inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow ${
-                    active
-                      ? "border-brand-blue bg-brand-blue text-white"
-                      : "border-[#DDE0EA] bg-white text-brand-ink hover:border-brand-blue hover:text-brand-blue"
-                  }`}
-                >
-                  {chip.label}
-                </a>
-              );
-            })
+            CHIPS.map((chip, idx) => (
+              <button
+                type="button"
+                role="tab"
+                data-filter-btn={chip.value}
+                data-active={idx === 0 ? "true" : "false"}
+                aria-selected={idx === 0 ? "true" : "false"}
+                class="na-filter-pill relative z-10 rounded-full px-4 py-1.5 text-[13.5px] font-semibold tracking-[-0.01em] cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+              >
+                {chip.label}
+              </button>
+            ))
           }
-        </nav>
+        </div>
       </div>
 
       {
         items.length === 0 ? (
-          <p class="py-24 text-center text-lg text-slate-500">{t("news.emptyState")}</p>
+          <p class="rounded-[26px] bg-white py-20 text-center text-lg text-[#6E6E73] ring-1 ring-black/[0.04]">
+            {t("news.emptyState")}
+          </p>
         ) : (
           <>
-            {isBentoPage && (
-              <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-6 lg:grid-rows-[240px_240px_200px] lg:gap-5 mb-10 reveal">
-                {bentoFeature && (
-                  <div class="md:col-span-2 lg:col-span-4 lg:row-span-2">
-                    <NewsCard article={bentoFeature} variant="bento-feature" />
-                  </div>
-                )}
-                {bentoSideTop && (
-                  <div class="lg:col-span-2">
-                    <NewsCard article={bentoSideTop} variant="bento-side-top" />
-                  </div>
-                )}
-                {bentoSideBottom && (
-                  <div class="lg:col-span-2">
-                    <NewsCard article={bentoSideBottom} variant="bento-side-bottom" />
-                  </div>
-                )}
-                {bentoBottomLeft && (
-                  <div class="lg:col-span-3">
-                    <NewsCard article={bentoBottomLeft} variant="bento-bottom" />
-                  </div>
-                )}
-                {bentoBottomRight && (
-                  <div class="lg:col-span-3">
-                    <NewsCard article={bentoBottomRight} variant="bento-bottom" />
-                  </div>
-                )}
-              </div>
-            )}
+            <!-- Vista "Todas": Hero destacado arriba + grilla debajo -->
+            <div class="space-y-6" data-news-all-view>
+              {heroItem && (
+                <div data-na-anim>
+                  <NewsCard article={heroItem} variant="newsroom-hero" lang={lang} />
+                </div>
+              )}
 
-            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-12 reveal">
-              {gridItems.map((article) => (
-                <NewsCard article={article} variant="grid" />
-              ))}
+              {restItems.length > 0 && (
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {restItems.map((article) => (
+                    <div data-na-anim>
+                      <NewsCard article={article} variant="grid" lang={lang} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            <Pagination page={page} totalPages={totalPages} type={type} />
+            <!-- Vista filtrada por categoría -->
+            <div class="hidden" data-news-filtered-view>
+              <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-news-filtered-grid>
+                {items.map((article) => (
+                  <div data-filter-item={article.kind} data-na-anim>
+                    <NewsCard article={article} variant="grid" lang={lang} />
+                  </div>
+                ))}
+              </div>
+              <p
+                class="hidden rounded-[26px] bg-white py-16 text-center text-[16px] text-[#6E6E73] ring-1 ring-black/[0.04]"
+                data-news-empty-filtered
+              >
+                {t("news.emptyState")}
+              </p>
+            </div>
           </>
         )
       }
@@ -141,20 +116,230 @@ function chipHref(chipType?: ArticleKind) {
   <Footer />
 </Layout>
 
+<style>
+  .na-seg-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 0;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    box-shadow:
+      0 2px 8px -1px rgb(0 0 0 / 0.1),
+      0 1px 2px rgb(0 0 0 / 0.06),
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.04);
+    opacity: 0;
+    will-change: transform, width;
+  }
+
+  .na-filter-pill {
+    color: #515154;
+    transition:
+      color 200ms ease,
+      transform 110ms ease-out;
+  }
+  .na-filter-pill:hover {
+    color: #1d1d1f;
+  }
+  .na-filter-pill:active {
+    transform: scale(0.95);
+  }
+  .na-filter-pill[data-active="true"] {
+    color: #1d1d1f;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .na-filter-pill {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
+
 <script>
-  document.addEventListener("astro:page-load", () => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
+  const VALID_KINDS = new Set(["news", "story", "report"]);
+  const mqReduceArchive = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function initNewsArchive() {
+    const root = document.querySelector<HTMLElement>("[data-newsroom-archive]");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+
+    const nav = root.querySelector<HTMLElement>("[data-news-filter-nav]");
+    const thumb = root.querySelector<HTMLElement>("[data-na-thumb]");
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-filter-btn]"));
+    const allView = root.querySelector<HTMLElement>("[data-news-all-view]");
+    const filteredView = root.querySelector<HTMLElement>("[data-news-filtered-view]");
+    const filterItems = Array.from(root.querySelectorAll<HTMLElement>("[data-filter-item]"));
+    const emptyMsg = root.querySelector<HTMLElement>("[data-news-empty-filtered]");
+
+    if (!nav || !thumb || buttons.length === 0) return;
+
+    let activeBtn = buttons[0];
+    let xVal = 0;
+    let xVel = 0;
+    let xTarget = 0;
+    let wVal = 0;
+    let wVel = 0;
+    let wTarget = 0;
+    let rafId = 0;
+    let lastTime = 0;
+
+    function renderThumb() {
+      thumb!.style.transform = `translate3d(${xVal.toFixed(2)}px, 0, 0)`;
+      thumb!.style.width = `${Math.max(0, wVal).toFixed(2)}px`;
+      thumb!.style.opacity = "1";
+    }
+
+    function snapThumb(btn: HTMLButtonElement) {
+      xVal = xTarget = btn.offsetLeft;
+      wVal = wTarget = btn.offsetWidth;
+      xVel = wVel = 0;
+      renderThumb();
+    }
+
+    const tickSpring = (now: number) => {
+      const rawDt = (now - lastTime) / 1000;
+      lastTime = now;
+      const dt = Math.min(Math.max(rawDt, 0.001), 0.064);
+
+      const response = 0.34;
+      const damping = 0.82;
+      const omega = (2 * Math.PI) / response;
+      const steps = Math.max(1, Math.ceil(dt / 0.004));
+      const h = dt / steps;
+
+      for (let s = 0; s < steps; s++) {
+        const ax = -omega * omega * (xVal - xTarget) - 2 * damping * omega * xVel;
+        xVel += ax * h;
+        xVal += xVel * h;
+
+        const aw = -omega * omega * (wVal - wTarget) - 2 * damping * omega * wVel;
+        wVel += aw * h;
+        wVal += wVel * h;
+      }
+
+      const settled =
+        Math.abs(xVal - xTarget) < 0.25 &&
+        Math.abs(xVel) < 2 &&
+        Math.abs(wVal - wTarget) < 0.25 &&
+        Math.abs(wVel) < 2;
+
+      if (settled) {
+        xVal = xTarget;
+        wVal = wTarget;
+        xVel = wVel = 0;
+        renderThumb();
+        rafId = 0;
+        return;
+      }
+
+      renderThumb();
+      rafId = requestAnimationFrame(tickSpring);
+    };
+
+    function animateThumb(btn: HTMLButtonElement, immediate: boolean) {
+      if (immediate || mqReduceArchive.matches) {
+        snapThumb(btn);
+        return;
+      }
+      xTarget = btn.offsetLeft;
+      wTarget = btn.offsetWidth;
+      if (rafId === 0) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tickSpring);
+      }
+    }
+
+    function applyFilter(kind: string, syncUrl = false, animate = false) {
+      const normalized = VALID_KINDS.has(kind) ? kind : "all";
+      const foundBtn =
+        buttons.find((b) => b.dataset.filterBtn === normalized) ?? buttons[0];
+      activeBtn = foundBtn;
+
+      buttons.forEach((btn) => {
+        const active = btn === foundBtn;
+        btn.dataset.active = active ? "true" : "false";
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      animateThumb(foundBtn, !animate);
+
+      let visibleTargets: HTMLElement[] = [];
+
+      if (normalized === "all") {
+        allView?.classList.remove("hidden");
+        filteredView?.classList.add("hidden");
+        if (allView) {
+          visibleTargets = Array.from(allView.querySelectorAll<HTMLElement>("[data-na-anim]"));
+        }
+      } else {
+        allView?.classList.add("hidden");
+        filteredView?.classList.remove("hidden");
+        let count = 0;
+        filterItems.forEach((el) => {
+          const match = el.dataset.filterItem === normalized;
+          el.classList.toggle("hidden", !match);
+          if (match) {
+            count++;
+            visibleTargets.push(el);
           }
         });
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -60px 0px" },
-    );
+        emptyMsg?.classList.toggle("hidden", count > 0);
+      }
 
-    document.querySelectorAll<Element>(".reveal").forEach((el) => observer.observe(el));
-  });
+      if (animate && !mqReduceArchive.matches) {
+        visibleTargets.forEach((card, i) => {
+          card.getAnimations().forEach((a) => a.cancel());
+          card.animate(
+            [
+              { opacity: 0, transform: "translate3d(0, 14px, 0) scale(0.985)" },
+              { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+            ],
+            {
+              duration: 360,
+              delay: i * 40,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "both",
+            },
+          );
+        });
+      }
+
+      if (syncUrl) {
+        const url = new URL(window.location.href);
+        if (normalized === "all") url.searchParams.delete("type");
+        else url.searchParams.set("type", normalized);
+        url.searchParams.delete("page");
+        window.history.replaceState({}, "", url);
+      }
+    }
+
+    const initialType = new URLSearchParams(window.location.search).get("type") ?? "all";
+    applyFilter(initialType, false, false);
+    document.fonts?.ready.then(() => snapThumb(activeBtn));
+
+    const ro = new ResizeObserver(() => snapThumb(activeBtn));
+    ro.observe(nav);
+
+    buttons.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        if (btn === activeBtn) return;
+        applyFilter(btn.dataset.filterBtn ?? "all", true, true);
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const dir = e.key === "ArrowRight" ? 1 : -1;
+          const next = buttons[(idx + dir + buttons.length) % buttons.length];
+          next.focus();
+          applyFilter(next.dataset.filterBtn ?? "all", true, true);
+        }
+      });
+    });
+  }
+
+  if (document.readyState !== "loading") initNewsArchive();
+  document.addEventListener("astro:page-load", initNewsArchive);
 </script>

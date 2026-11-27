@@ -1,0 +1,44 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+---
+
+<Layout
+  title="Privacy Policy · Venezuela NOW"
+  description="How Venezuela NOW, Inc. handles donor information, privacy, and secure payment processing."
+>
+  <Header />
+  <main id="main-content" class="bg-white pt-32 pb-24 min-h-[65vh]">
+    <article class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#6E6E73] mb-3">
+        Legal
+      </p>
+      <h1 class="font-display text-4xl sm:text-5xl leading-[1.06] tracking-[-0.034em] text-[#1D1D1F] mb-8">
+        Privacy Policy
+      </h1>
+
+      <div class="space-y-6 text-[16.5px] leading-[1.7] text-[#424245]">
+        <p>
+          <strong>Venezuela NOW, Inc.</strong> is a registered 501(c)(3) nonprofit organization committed to protecting the privacy of our donors, supporters, and website visitors.
+        </p>
+
+        <h2 class="font-display text-2xl text-[#1D1D1F] pt-3">Information We Collect</h2>
+        <p>
+          We only collect personal information that you voluntarily provide to us when making a donation, subscribing to updates, or contacting our team (such as your name, email address, and donation receipt details).
+        </p>
+
+        <h2 class="font-display text-2xl text-[#1D1D1F] pt-3">Payment Security</h2>
+        <p>
+          All online donations are securely processed through <strong>Stripe</strong> using industry-standard encryption. Venezuela NOW, Inc. never sees, processes, or stores your credit card or banking numbers on our servers.
+        </p>
+
+        <h2 class="font-display text-2xl text-[#1D1D1F] pt-3">How We Use Your Information</h2>
+        <p>
+          We use your information strictly to issue tax-deductible donation receipts, share mission updates when requested, and comply with nonprofit reporting regulations. We never sell, rent, or trade donor lists to third parties.
+        </p>
+      </div>
+    </article>
+  </main>
+  <Footer />
+</Layout>

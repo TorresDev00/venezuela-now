@@ -1,5 +1,22 @@
 ---
+/**
+ * Aboutimpact — Apple Mac mini Style Mineral Bento Grid + Inter Variable
+ *
+ * - Tipografía libre y ultrarrápida (`Inter Variable` .woff2 auto-hospedada con
+ *   ajuste óptico `opsz` automático), aplicada por ahora solo a esta sección
+ *   para comparar en vivo frente a `Rogy`.
+ * - Fila Bento superior (7 + 5 cols):
+ *   · Tarjeta Cinematográfica con fotografía real del terreno + control Play en
+ *     cristal esmerilado (`backdrop-filter`) que abre un modal limpio bajo demanda.
+ *   · Tarjeta de Trayectoria (`#F5F5F7`) con hitos 1996 / 2015, historia y CTA táctil.
+ * - Fila Bento inferior (4 celdas minerales suaves estilo Mac mini):
+ *   · Paleta mineral luminosa (piedra cálida, niebla azulada, lavanda cuarzo y
+ *     salvia médica) con toda la tipografía e iconografía unificadas en tinta
+ *     oscura `#1D1D1F`, sin ninguna caja azul oscura aislada.
+ */
+import { Image } from "astro:assets";
 import { getLangFromUrl, useTranslations, useTranslatedPath } from "../i18n/utils";
+import fieldPoster from "../assets/img/DSC01584.webp";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -7,116 +24,542 @@ const translatePath = useTranslatedPath(lang);
 
 // TODO: reemplazar con el ID real del video de YouTube cuando el cliente lo confirme.
 const VIDEO_ID = "TODO_VIDEO_ID";
+const hasRealVideo = Boolean(VIDEO_ID && VIDEO_ID !== "TODO_VIDEO_ID");
 
-// Cifras reales del brochure del cliente (2025).
+// Cifras reales del brochure del cliente (2025) con tonos minerales estilo Apple Mac mini.
 const stats = [
-  { icon: "book", value: "147", suffix: "", label: t("about.stat1Label") },
-  { icon: "users", value: "5,000", suffix: "+", label: t("about.stat2Label") },
-  { icon: "church", value: "60", suffix: "", label: t("about.stat3Label") },
-  { icon: "medical", value: "16,000", suffix: "+", label: t("about.stat4Label") },
+  {
+    icon: "book",
+    numeric: 147,
+    raw: "147",
+    suffix: "",
+    eyebrow: t("about.since"),
+    label: t("about.stat1Label"),
+    toneClass: "about-tone-sand",
+  },
+  {
+    icon: "users",
+    numeric: 5000,
+    raw: "5,000",
+    suffix: "+",
+    eyebrow: t("about.since"),
+    label: t("about.stat2Label"),
+    toneClass: "about-tone-mist",
+  },
+  {
+    icon: "church",
+    numeric: 60,
+    raw: "60",
+    suffix: "",
+    eyebrow: t("about.since"),
+    label: t("about.stat3Label"),
+    toneClass: "about-tone-lavender",
+  },
+  {
+    icon: "medical",
+    numeric: 16000,
+    raw: "16,000",
+    suffix: "+",
+    eyebrow: t("about.stat4Badge"),
+    label: t("about.stat4Label"),
+    toneClass: "about-tone-sage",
+  },
 ];
 
+// Íconos esculturales limpios estilo Apple Mac mini (trazo 1.8px en tinta #1D1D1F, sin cajas)
 const icons: Record<string, string> = {
   book:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.3V16c0 1.3 2.7 3 6 3s6-1.7 6-3v-4.7"/><path d="M22 9v6"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="M2.5 9.25L12 4.5l9.5 4.75L12 14 2.5 9.25Z"/><path d="M6.25 11.25V16c0 1.4 2.6 2.75 5.75 2.75s5.75-1.35 5.75-2.75v-4.75"/><path d="M21.5 9.25v5.5"/></svg>',
   users:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17.5 13.6c2.2.3 3.9 2 3.9 4.4"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><circle cx="9" cy="7.75" r="3.1"/><path d="M3 18.75c0-3.25 2.7-5.5 6-5.5s6 2.25 6 5.5"/><circle cx="16.75" cy="8.75" r="2.35"/><path d="M17.25 13.5c2.25.35 3.85 2 3.85 4.5"/></svg>',
   church:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M10 4h4"/><path d="M12 6l-7 4.5V21h14V10.5L12 6z"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="M12 2.5v3.75M10.25 4.25h3.5"/><path d="M12 6.25l-6.75 4.5V20.5h13.5v-9.75L12 6.25Z"/><path d="M10.25 20.5v-4.25a1.75 1.75 0 0 1 3.5 0v4.25"/></svg>',
   medical:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6C20.5 15 12 20.5 12 20.5z"/><path d="M7 12h2.5l1.5-3 2 6 1.5-3H17"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="M12 20.25S3.75 15 3.75 9.35A4.6 4.6 0 0 1 12 6.75a4.6 4.6 0 0 1 8.25 2.6C20.25 15 12 20.25 12 20.25Z"/><path d="M7.5 12h2.25l1.4-2.75 1.85 5.5 1.4-2.75H16.5"/></svg>',
 };
+
+const dialogId = `about-film-${lang}`;
 ---
 
 <section
   id="quienes-somos"
-  class="relative overflow-hidden surface-dark py-24"
+  class="about-bento bg-white py-20 sm:py-24 lg:py-28 border-b border-black/[0.06]"
   aria-labelledby="about-heading"
 >
-  <!-- Resplandor decorativo sutil, esquina superior izquierda -->
-  <div
-    class="pointer-events-none absolute left-0 top-0 h-[420px] w-[640px]"
-    style="background: radial-gradient(closest-side, color-mix(in oklch, var(--color-brand-yellow) 13%, transparent), transparent);"
-    aria-hidden="true"
-  ></div>
-
-  <div class="relative mx-auto grid max-w-[1260px] grid-cols-1 items-start gap-y-12 px-6 lg:grid-cols-[580px_600px] lg:gap-x-[80px] lg:px-8">
-
-    <!-- Columna izquierda: texto -->
-    <div class="reveal">
-      <span class="mb-[22px] block text-[13px] font-bold uppercase tracking-[0.22em] text-[#B9B6E0]">
-        {t("about.eyebrow")}
-      </span>
-
-      <h2 id="about-heading" class="text-white">
-        <span class="block font-display text-[30px] font-black leading-[1.1] lg:whitespace-nowrap lg:text-[46px]">
-          {t("about.titlePre")}
-        </span>
-        <span class="mt-1 inline-block w-fit border-b-[3px] border-brand-yellow pb-1 font-serif text-[46px] font-bold italic leading-[1.1] text-white lg:border-b-4 lg:text-[66px]">
-          {t("about.titleHighlight")}
-        </span>
-        {t("about.titlePost") ? <span class="block">{t("about.titlePost")}</span> : null}
-      </h2>
-
-      {/* TODO: agregar badges reales cuando el cliente confirme qué acreditaciones tiene */}
-
-      <p class="mt-7 max-w-md font-serif text-[21px] font-semibold italic text-brand-yellow lg:text-[25px]">
-        {t("about.tagline")}
-      </p>
-
-      <p class="mt-[22px] max-w-[520px] text-base leading-[1.7] text-[#D9D7F1] lg:text-[17px]">
-        {t("about.body")}
-      </p>
-
-      <a
-        href={translatePath("about")}
-        class="mt-[34px] inline-flex min-h-[44px] items-center gap-2 border-b-2 border-brand-yellow pb-1.5 text-base font-bold text-white no-underline transition-colors hover:text-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow"
-      >
-        {t("about.linkMore")}
-        <svg viewBox="0 0 24 24" class="h-4 w-4 text-brand-yellow" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </a>
-    </div>
-
-    <!-- Columna derecha: video + cifras -->
-    <div class="reveal" style="transition-delay: 0.1s">
-
-      <div class="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/[.14] bg-brand-ink shadow-[0_28px_64px_rgba(0,0,0,.45)] lg:rounded-[20px]">
-        <iframe
-          class="absolute inset-0 h-full w-full"
-          src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}`}
-          title={t("about.videoTitle")}
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-        ></iframe>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Cabecera editorial en 2 columnas con Inter Variable (estilo SF Pro Display) -->
+    <div class="grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-12 mb-10 lg:mb-12 reveal">
+      <div class="lg:col-span-7">
+        <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#6E6E73] mb-3">
+          {t("about.eyebrow")}
+        </p>
+        <h2
+          id="about-heading"
+          class="about-display-heading text-4xl sm:text-5xl lg:text-[54px] text-[#1D1D1F] text-balance"
+        >
+          {t("about.titlePre")}{" "}
+          <span class="whitespace-nowrap">{t("about.titleHighlight")}</span>
+          {t("about.titlePost") ? ` ${t("about.titlePost")}` : ""}
+        </h2>
       </div>
 
-      <p class="mb-6 mt-9 font-serif text-[26px] font-semibold italic text-white lg:text-[28px]">
-        {t("about.since")}
+      <p class="lg:col-span-5 lg:pb-1 text-[17px] sm:text-[19px] font-medium leading-[1.46] tracking-[-0.016em] text-[#6E6E73] lg:max-w-md lg:justify-self-end">
+        {t("about.tagline")}
       </p>
+    </div>
 
-      <dl class="grid grid-cols-1 gap-x-8 gap-y-7 lg:grid-cols-2">
-        {stats.map((stat) => (
-          <div class="flex items-start gap-4 border-t border-white/[.12] py-4 first:border-t-0 first:pt-0 lg:border-t-0 lg:py-0">
-            <span
-              class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-brand-yellow/[.28] bg-brand-yellow/10 text-brand-yellow [&_svg]:h-7 [&_svg]:w-7"
-              aria-hidden="true"
-              set:html={icons[stat.icon]}
-            />
+    <!-- Fila Bento 1: Tarjeta Cinematográfica (7 cols) + Tarjeta de Trayectoria (5 cols) -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <!-- Pieza Cinematográfica -->
+      <div class="about-cinema group relative overflow-hidden rounded-[28px] bg-brand-ink min-h-[320px] sm:min-h-[380px] lg:col-span-7 lg:min-h-[400px] reveal">
+        <Image
+          src={fieldPoster}
+          alt={t("about.videoAlt")}
+          class="about-cinema__img absolute inset-0 h-full w-full object-cover object-[center_22%]"
+          widths={[900, 1280, 1600, 1920]}
+          sizes="(min-width: 1024px) 920px, 135vw"
+          quality={92}
+          loading="lazy"
+        />
+
+        <div class="about-cinema__scrim absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+
+        <div class="relative z-10 flex h-full min-h-[inherit] flex-col justify-between p-6 sm:p-8 lg:p-9">
+          <!-- Sello superior en cristal oscuro translúcido -->
+          <div class="inline-flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-semibold tracking-[0.02em] text-white/92 about-glass-badge">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-yellow shadow-[0_0_8px_rgba(254,237,35,0.8)]" aria-hidden="true"></span>
+            <span>{t("about.cinemaBadge")}</span>
+          </div>
+
+          <!-- Pie inferior: botón Play en Liquid Glass -->
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <button
+              type="button"
+              class="about-play-pill group/btn inline-flex items-center gap-3.5 rounded-full py-2 pl-2 pr-5 text-left text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-yellow"
+              aria-label={t("about.videoPlayAria")}
+              aria-haspopup="dialog"
+              aria-controls={dialogId}
+              data-about-open-film
+            >
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1D1D1F] shadow-[0_4px_12px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-out group-hover/btn:scale-105">
+                <svg viewBox="0 0 24 24" class="h-4 w-4 translate-x-[1px]" fill="currentColor" aria-hidden="true">
+                  <path d="M6.75 4.95a1.1 1.1 0 0 1 1.67-.94l11.1 6.95a1.1 1.1 0 0 1 0 1.88l-11.1 6.95a1.1 1.1 0 0 1-1.67-.94V4.95Z" />
+                </svg>
+              </span>
+              <span class="flex flex-col">
+                <span class="text-[15px] font-semibold leading-tight tracking-[-0.012em] text-white">
+                  {t("about.watchFilm")}
+                </span>
+                <span class="text-[12px] font-medium text-white/72">
+                  Venezuela NOW
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta Narrativa (#F5F5F7) -->
+      <div
+        class="flex flex-col justify-between rounded-[28px] bg-[#F5F5F7] p-7 sm:p-9 lg:col-span-5 lg:p-10 ring-1 ring-inset ring-black/[0.04] reveal"
+        style="transition-delay: 70ms"
+      >
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E6E73]">
+            {t("about.heritageLabel")}
+          </p>
+
+          <!-- Hitos clave con tipografía limpia estilo SF Pro (sin Rogy) -->
+          <div class="mt-4 mb-6 grid grid-cols-2 gap-4 border-y border-black/[0.07] py-4">
             <div>
-              <dt class="sr-only">{stat.label}</dt>
-              <dd class="font-display text-[32px] font-black leading-[1.05] text-white lg:text-[38px]">
-                {stat.value}{stat.suffix}
-              </dd>
-              <p class="mt-1 text-[15px] leading-[1.4] text-[#C3C1E6]">
-                {stat.label}
+              <p class="about-display-num text-[26px] sm:text-[28px] text-[#1D1D1F]">
+                {t("about.milestone1Year")}
+              </p>
+              <p class="mt-1 text-[13px] font-medium text-[#6E6E73]">
+                {t("about.milestone1Text")}
+              </p>
+            </div>
+            <div class="border-l border-black/[0.07] pl-4">
+              <p class="about-display-num text-[26px] sm:text-[28px] text-[#1D1D1F]">
+                {t("about.milestone2Year")}
+              </p>
+              <p class="mt-1 text-[13px] font-medium text-[#6E6E73]">
+                {t("about.milestone2Text")}
               </p>
             </div>
           </div>
-        ))}
-      </dl>
+
+          <p class="text-[15.5px] sm:text-[16px] leading-[1.62] tracking-[-0.011em] text-[#424245]">
+            {t("about.body")}
+          </p>
+        </div>
+
+        <div class="mt-7 pt-2">
+          <a
+            href="#ministerios-showcase"
+            class="about-cta-pill group/cta inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-[#1D1D1F] px-6 py-2.5 text-[14.5px] font-semibold tracking-[-0.012em] text-white no-underline shadow-[0_6px_18px_-6px_rgba(0,0,0,0.2)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-blue"
+          >
+            <span>{t("about.linkMore")}</span>
+            <svg
+              viewBox="0 0 24 24"
+              class="h-4 w-4 text-white/85 transition-transform duration-300 ease-out group-hover/cta:translate-x-0.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </a>
+        </div>
+      </div>
     </div>
+
+    <!-- Fila Bento 2: 4 celdas minerales suaves estilo Mac mini (todo en tinta oscura #1D1D1F) -->
+    <dl class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {stats.map((stat, i) => (
+        <div
+          class:list={[
+            "about-stat-tile flex flex-col justify-between rounded-[26px] p-6 sm:p-7 text-[#1D1D1F] ring-1 ring-inset ring-black/[0.045] reveal",
+            stat.toneClass,
+          ]}
+          style={`transition-delay: ${120 + i * 65}ms`}
+        >
+          <div class="flex items-center justify-between gap-3 mb-6">
+            <span
+              class="inline-flex text-[#1D1D1F]/80"
+              set:html={icons[stat.icon]}
+            />
+            <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1D1D1F]/52">
+              {stat.eyebrow}
+            </span>
+          </div>
+
+          <div>
+            <dt class="sr-only">{stat.label}</dt>
+            <dd class="about-display-num text-[40px] sm:text-[44px] text-[#1D1D1F]">
+              <span
+                data-about-count
+                data-target={stat.numeric}
+              >{stat.raw}</span>{stat.suffix && (
+                <span class="text-[#1D1D1F]/55 font-semibold">
+                  {stat.suffix}
+                </span>
+              )}
+            </dd>
+            <p class="mt-2 text-[15px] font-semibold leading-[1.36] tracking-[-0.014em] text-[#1D1D1F]/82">
+              {stat.label}
+            </p>
+          </div>
+        </div>
+      ))}
+    </dl>
   </div>
+
+  <!-- Modal cinematográfico estilo Apple bajo demanda -->
+  <dialog
+    id={dialogId}
+    class="about-dialog m-auto w-[min(92vw,960px)] rounded-[28px] border border-white/15 bg-[#0A0A23] p-0 text-white shadow-[0_32px_90px_rgba(0,0,0,0.65)]"
+    aria-label={t("about.videoTitle")}
+    data-about-dialog
+    data-video-id={hasRealVideo ? VIDEO_ID : ""}
+    data-video-title={t("about.videoTitle")}
+  >
+    <div class="relative aspect-video w-full overflow-hidden rounded-[28px] bg-[#0A0A23]">
+      <button
+        type="button"
+        class="about-dialog__close absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-xl cursor-pointer transition hover:bg-white hover:text-[#1D1D1F] focus-visible:outline-2 focus-visible:outline-brand-yellow"
+        aria-label={t("about.videoCloseAria")}
+        data-about-close-film
+      >
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+
+      {hasRealVideo ? (
+        <div class="h-full w-full" data-about-iframe-mount></div>
+      ) : (
+        <div class="relative flex h-full w-full flex-col items-center justify-center p-8 text-center">
+          <Image
+            src={fieldPoster}
+            alt=""
+            aria-hidden="true"
+            class="absolute inset-0 h-full w-full object-cover object-[center_22%] opacity-25 blur-sm scale-105"
+            widths={[640, 960]}
+            sizes="90vw"
+          />
+          <div class="relative z-10 max-w-md">
+            <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-yellow backdrop-blur-md">
+              Venezuela NOW
+            </span>
+            <p class="mt-4 text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-white">
+              {t("about.watchFilm")}
+            </p>
+            <p class="mt-3 text-[15px] leading-relaxed text-white/78">
+              {t("about.videoComingSoon")}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  </dialog>
 </section>
+
+<script>
+  const prefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function animateAboutCounter(el: HTMLElement) {
+    const target = Number(el.dataset.target);
+    if (!Number.isFinite(target) || el.dataset.counted === "true") return;
+    el.dataset.counted = "true";
+
+    const format = (v: number) => Math.round(v).toLocaleString("en-US");
+    if (prefersReducedMotion()) {
+      el.textContent = format(target);
+      return;
+    }
+
+    const duration = 1150;
+    let start: number | null = null;
+    el.textContent = "0";
+
+    const step = (now: number) => {
+      start ??= now;
+      const t = Math.min(Math.max((now - start) / duration, 0), 1);
+      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+      el.textContent = format(target * eased);
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  const aboutIo = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target
+          .querySelectorAll<HTMLElement>("[data-about-count]")
+          .forEach(animateAboutCounter);
+        aboutIo.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.25 },
+  );
+
+  const boundSections = new WeakSet<HTMLElement>();
+
+  function initAboutBento() {
+    document.querySelectorAll<HTMLElement>(".about-bento").forEach((section) => {
+      if (boundSections.has(section)) return;
+      boundSections.add(section);
+
+      const dl = section.querySelector("dl");
+      if (dl) aboutIo.observe(dl);
+
+      const openBtn = section.querySelector<HTMLButtonElement>("[data-about-open-film]");
+      const dialog = section.querySelector<HTMLDialogElement>("[data-about-dialog]");
+      const closeBtn = section.querySelector<HTMLButtonElement>("[data-about-close-film]");
+      const mount = section.querySelector<HTMLElement>("[data-about-iframe-mount]");
+
+      if (!openBtn || !dialog) return;
+
+      const closeFilm = () => {
+        if (mount) mount.textContent = "";
+        dialog.close();
+      };
+
+      openBtn.addEventListener("click", () => {
+        const videoId = dialog.dataset.videoId;
+        if (videoId && mount && !mount.querySelector("iframe")) {
+          const iframe = document.createElement("iframe");
+          iframe.className = "h-full w-full border-0";
+          iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+          iframe.title = dialog.dataset.videoTitle ?? "Video";
+          iframe.allow =
+            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+          iframe.allowFullscreen = true;
+          mount.appendChild(iframe);
+        }
+        dialog.showModal();
+      });
+
+      closeBtn?.addEventListener("click", closeFilm);
+
+      dialog.addEventListener("click", (e) => {
+        if (e.target === dialog) closeFilm();
+      });
+
+      dialog.addEventListener("close", () => {
+        if (mount) mount.textContent = "";
+      });
+    });
+  }
+
+  if (document.readyState !== "loading") {
+    initAboutBento();
+  }
+  document.addEventListener("astro:page-load", initAboutBento);
+</script>
+
+<style>
+  .about-bento {
+    --ab-apple-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .about-display-heading {
+    font-family: var(--font-display);
+    font-weight: 760;
+    line-height: 1.05;
+    letter-spacing: -0.034em;
+    font-optical-sizing: auto;
+    font-feature-settings: "cv11" 1, "ss01" 1;
+  }
+
+  .about-display-num {
+    font-family: var(--font-display);
+    font-weight: 760;
+    line-height: 1;
+    letter-spacing: -0.036em;
+    font-optical-sizing: auto;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "cv11" 1, "tnum" 1;
+  }
+
+  /* Paleta mineral luminosa inspirada en el Bento de Apple Mac mini */
+  .about-tone-sand {
+    background-color: #f4f1ec;
+  }
+  .about-tone-mist {
+    background-color: #dfe6ef;
+  }
+  .about-tone-lavender {
+    background-color: #e6e3ee;
+  }
+  .about-tone-sage {
+    background-color: #e1ece7;
+  }
+
+  .about-cinema {
+    box-shadow:
+      0 20px 48px -14px rgb(10 10 35 / 0.16),
+      inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+
+  .about-cinema__img {
+    transform: scale(1);
+    transition: transform 700ms var(--ab-apple-ease);
+  }
+
+  .about-cinema:hover .about-cinema__img {
+    transform: scale(1.035);
+  }
+
+  .about-cinema__scrim {
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(10 10 35 / 0.4) 0%,
+        transparent 32%
+      ),
+      linear-gradient(
+        to top,
+        rgb(10 10 35 / 0.8) 0%,
+        rgb(10 10 35 / 0.32) 36%,
+        transparent 68%
+      );
+  }
+
+  /* Materiales translúcidos estilo Apple (§12) */
+  .about-glass-badge {
+    background-color: rgb(10 10 35 / 0.48);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  }
+
+  .about-play-pill {
+    background-color: rgb(20 22 42 / 0.56);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / 0.24);
+    box-shadow:
+      0 12px 28px -6px rgb(0 0 0 / 0.35),
+      inset 0 1px 0 rgb(255 255 255 / 0.22);
+    transition:
+      background-color 260ms var(--ab-apple-ease),
+      border-color 260ms var(--ab-apple-ease),
+      transform 140ms ease-out;
+  }
+
+  .about-play-pill:hover {
+    background-color: rgb(28 31 58 / 0.72);
+    border-color: rgb(255 255 255 / 0.38);
+  }
+
+  .about-play-pill:active {
+    transform: scale(0.96);
+  }
+
+  .about-cta-pill {
+    transition:
+      background-color 240ms var(--ab-apple-ease),
+      transform 120ms ease-out,
+      box-shadow 240ms var(--ab-apple-ease);
+  }
+
+  .about-cta-pill:hover {
+    background-color: #323236;
+    box-shadow: 0 10px 24px -6px rgb(0 0 0 / 0.24);
+  }
+
+  .about-cta-pill:active {
+    transform: scale(0.97);
+  }
+
+  .about-stat-tile {
+    transition: transform 380ms var(--ab-apple-ease);
+  }
+
+  .about-stat-tile:hover {
+    transform: translateY(-2px);
+  }
+
+  .about-dialog::backdrop {
+    background-color: rgb(10 10 35 / 0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .about-glass-badge,
+    .about-play-pill {
+      background-color: rgb(10 10 35 / 0.92);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .about-dialog::backdrop {
+      background-color: rgb(10 10 35 / 0.9);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-cinema__img,
+    .about-play-pill,
+    .about-cta-pill,
+    .about-stat-tile {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>

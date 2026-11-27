@@ -1,46 +1,181 @@
 ---
-import HeroImage from "../assets/img/DSC01965.webp";
+/**
+ * CtaBand — Pieza Arquitectónica Contenida de Conversión Estilo Apple
+ *
+ * - Contenedor redondeado (`rounded-[36px]`) sobre blanco puro que separa
+ *   limpiamente el cierre del sitio respecto al Footer `#F5F5F7`.
+ * - 2 columnas equilibradas:
+ *   · Izquierda: mensaje directo en alto contraste (sin rojo neón sobre vidrio),
+ *     botón táctil primario y 3 sellos monolineales de confianza (501c3 / Ayuda directa / Stripe).
+ *   · Derecha: fotografía luminosa y esperanzadora fundida orgánicamente hacia `#0A0A23`.
+ */
+import { Image } from "astro:assets";
+import hopePhoto from "../assets/img/zonas-crecer.webp";
 import { getLangFromUrl, useTranslations, useTranslatedPath } from "../i18n/utils";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
+
+const trustItems =
+  lang === "es"
+    ? [
+        { icon: "shield", label: "Deducible de impuestos 501(c)(3)" },
+        { icon: "heart", label: "100% ayuda directa al terreno" },
+        { icon: "lock", label: "Pago cifrado vía Stripe" },
+      ]
+    : [
+        { icon: "shield", label: "501(c)(3) tax-deductible" },
+        { icon: "heart", label: "100% direct relief on the ground" },
+        { icon: "lock", label: "Encrypted payment via Stripe" },
+      ];
+
+const icons: Record<string, string> = {
+  shield:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M12 3l7.5 3.25v5.35c0 4.65-3.15 8.55-7.5 9.9-4.35-1.35-7.5-5.25-7.5-9.9V6.25L12 3Z"/><path d="M9 12.25l2 2 4.25-4.25"/></svg>',
+  heart:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true"><path d="M12 20.25S3.75 15 3.75 9.35A4.6 4.6 0 0 1 12 6.75a4.6 4.6 0 0 1 8.25 2.6C20.25 15 12 20.25 12 20.25Z"/></svg>',
+  lock:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true"><rect x="4.75" y="10.75" width="14.5" height="9.75" rx="2.5"/><path d="M8.25 10.75V7.5a3.75 3.75 0 0 1 7.5 0v3.25"/></svg>',
+};
 ---
 
-<section class="relative overflow-hidden py-24" aria-labelledby="cta-band-heading">
+<section
+  id="involucrarse"
+  class="bg-white py-20 sm:py-24 lg:py-28"
+  aria-labelledby="cta-band-heading"
+>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="cta-stage relative isolate grid overflow-hidden rounded-[30px] sm:rounded-[36px] bg-brand-ink ring-1 ring-inset ring-white/10 lg:grid-cols-12 reveal">
+      <!-- Columna izquierda: narrativa de acción + botón primario + sellos de confianza -->
+      <div class="relative z-10 flex flex-col justify-between p-8 sm:p-12 lg:col-span-7 lg:p-16">
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full border border-white/14 bg-white/[0.06] px-3.5 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.13em] text-white/88">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-yellow shadow-[0_0_8px_rgba(254,237,35,0.85)]" aria-hidden="true"></span>
+            <span>{t("cta.eyebrow")}</span>
+          </div>
 
-  <!--
-    TODO: Reemplaza este div por la foto de fondo:
-    <img src="/images/cta-fondo.jpg" alt="" role="presentation" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-    Ruta sugerida: /public/images/cta-fondo.jpg (1920×1080, JPG < 350 KB)
-  -->
-  <img src={HeroImage.src} alt="" role="presentation" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
-  <div class="absolute inset-0 photo-overlay-flat" aria-hidden="true"></div>
+          <h2
+            id="cta-band-heading"
+            class="mt-5 font-display text-4xl sm:text-5xl lg:text-[56px] leading-[1.04] tracking-[-0.034em] text-white"
+          >
+            {t("cta.heading")}
+          </h2>
 
-  <!-- Panel glass centrado -->
-  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-center">
-    <div class="glass rounded-3xl p-10 sm:p-14 max-w-xl w-full text-center reveal">
+          <p class="mt-4 max-w-lg text-[17px] sm:text-[18.5px] leading-[1.58] tracking-[-0.01em] text-white/76">
+            {t("cta.body")}
+          </p>
 
-      <p class="text-brand-crimson font-bold text-xs uppercase tracking-widest mb-3">
-        {t("cta.eyebrow")}
-      </p>
-      <h2 id="cta-band-heading" class="font-display text-4xl sm:text-5xl font-black text-white mb-4 leading-tight">
-        {t("cta.heading")}
-      </h2>
-      <p class="text-base sm:text-lg text-white/80 leading-relaxed mb-8 max-w-xl mx-auto">
-        {t("cta.body")}
-      </p>
+          <div class="mt-8">
+            <a
+              href={translatePath("donate")}
+              class="cta-donate-btn group/btn inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-brand-yellow px-8 py-3.5 text-[16px] font-bold tracking-[-0.012em] text-[#0A0A23] no-underline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+            >
+              <span>{t("cta.button")}</span>
+              <svg
+                viewBox="0 0 24 24"
+                class="h-4 w-4 transition-transform duration-200 ease-out group-hover/btn:translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+          </div>
+        </div>
 
-      <a
-        href={translatePath("donate")}
-        class="inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-ink font-extrabold text-lg px-10 py-4 hover:brightness-105 active:scale-95 transition-all duration-150 shadow-xl shadow-brand-yellow/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-      >
-        {t("cta.button")}
-      </a>
+        <!-- Garantías estilo Apple Pay / Stripe -->
+        <ul class="mt-10 grid grid-cols-1 gap-3.5 border-t border-white/10 pt-6 sm:grid-cols-3 sm:gap-4">
+          {trustItems.map((item) => (
+            <li class="flex items-center gap-2 text-[13px] font-medium leading-snug text-white/68">
+              <span class="text-brand-yellow/90" set:html={icons[item.icon]} />
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <p class="mt-6 text-sm text-white/60">
-        {t("cta.footnote")}
-      </p>
+      <!-- Columna derecha: fotografía esperanzadora integrada orgánicamente -->
+      <div class="relative min-h-[260px] sm:min-h-[320px] lg:col-span-5 lg:min-h-full">
+        <Image
+          src={hopePhoto}
+          alt=""
+          role="presentation"
+          class="absolute inset-0 h-full w-full object-cover object-[center_22%]"
+          widths={[800, 1200, 1600]}
+          sizes="(min-width: 1024px) 560px, 100vw"
+          quality={92}
+          loading="lazy"
+        />
+        <!-- Fundido suave hacia #0A0A23 (arriba en móvil, izquierda en desktop) -->
+        <div class="cta-photo-melt absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+      </div>
     </div>
   </div>
 </section>
+
+<style>
+  .cta-stage {
+    background: radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklch, var(--color-brand-blue) 22%, var(--color-brand-ink)) 0%,
+      var(--color-brand-ink) 68%
+    );
+    box-shadow: 0 28px 64px -16px rgb(10 10 35 / 0.24);
+  }
+
+  .cta-donate-btn {
+    box-shadow: 0 10px 26px -6px rgb(0 0 0 / 0.35);
+    transition:
+      background-color 200ms ease,
+      transform 120ms ease-out,
+      box-shadow 200ms ease;
+  }
+
+  .cta-donate-btn:hover {
+    background-color: #fff254;
+    box-shadow: 0 14px 30px -6px rgb(0 0 0 / 0.42);
+  }
+
+  .cta-donate-btn:active {
+    transform: scale(0.97);
+  }
+
+  .cta-photo-melt {
+    background: linear-gradient(
+      to bottom,
+      var(--color-brand-ink) 0%,
+      rgb(10 10 35 / 0.38) 32%,
+      rgb(10 10 35 / 0.12) 100%
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .cta-photo-melt {
+      background:
+        linear-gradient(
+          to right,
+          var(--color-brand-ink) 0%,
+          rgb(10 10 35 / 0.62) 22%,
+          rgb(10 10 35 / 0.12) 56%,
+          transparent 100%
+        ),
+        linear-gradient(
+          to top,
+          rgb(10 10 35 / 0.45) 0%,
+          transparent 35%
+        );
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cta-donate-btn {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>

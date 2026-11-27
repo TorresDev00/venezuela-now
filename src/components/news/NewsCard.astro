@@ -1,27 +1,13 @@
 ---
+import { Image } from "astro:assets";
 import type { NewsArticleSummary } from "../../lib/news";
-import { urlForImage } from "../../lib/sanity";
 import { getLangFromUrl, useTranslations, useTranslatedPath, type Lang } from "../../i18n/utils";
 
-type Variant =
-  | "feature"
-  | "side"
-  | "grid"
-  | "compact"
-  | "bento-feature"
-  | "bento-side-top"
-  | "bento-side-bottom"
-  | "bento-bottom"
-  | "more-news";
+type Variant = "newsroom-hero" | "newsroom-card" | "feature" | "side" | "grid" | "compact" | "more-news";
 
 interface Props {
   article: NewsArticleSummary;
   variant: Variant;
-  // Opcional: quien renderiza dentro de un Server Island (NewsSection) ya
-  // conoce el `lang` real de la página y debe pasarlo explícitamente — su
-  // propio Astro.url es la sub-request a /_server-islands/NewsSection, sin
-  // el prefijo de idioma de la página que lo incluyó. El resto de usos
-  // (listado, artículo) siguen derivándolo de Astro.url como antes.
   lang?: Lang;
 }
 
@@ -39,7 +25,7 @@ const dateFormatter = new Intl.DateTimeFormat(lang === "es" ? "es" : "en-US", {
 });
 
 const href = `${translatePath("news")}/${article.slug}`;
-const titleId = `news-card-title-${article.id}`;
+const titleId = `news-card-title-${article.slug}`;
 
 const KIND_LABEL_KEY = {
   news: "news.chipNews",
@@ -48,148 +34,220 @@ const KIND_LABEL_KEY = {
 } as const;
 const kindLabel = t(KIND_LABEL_KEY[article.kind]);
 
-// Puntos de categoría del nuevo lenguaje visual (foto a sangre completa) —
-// ya no reutilizan brand-blue/brand-crimson: esos quedan reservados a
-// botones/CTAs, ver PASO 1 del brief.
-const KIND_DOT_CLASS = {
-  news: "bg-[#9A9BFF]",
-  story: "bg-[#FF6B88]",
-  report: "bg-brand-yellow",
+const KIND_DOT_LIGHT = {
+  news: "bg-[#3031FE]",
+  story: "bg-[#E11D48]",
+  report: "bg-[#0D9488]",
 } as const;
 
-// Fondo de respaldo cuando el artículo no tiene imagen — nunca debería
-// pasar en producción, pero evita una card vacía si Sanity no tiene foto.
-const KIND_GRADIENT_CLASS = {
-  news: "from-brand-blue to-brand-blue-deep",
-  story: "from-brand-crimson to-brand-ink",
-  report: "from-brand-ink to-brand-blue-deep",
-} as const;
-
-const isFeature = variant === "feature" || variant === "bento-feature";
+const isHeroSplit = variant === "newsroom-hero" || variant === "feature";
 
 const WIDTHS: Record<Variant, number[]> = {
-  feature: [480, 768, 1200, 1600],
-  "bento-feature": [768, 1200, 1600, 1920],
-  side: [320, 480, 640],
-  "bento-side-top": [320, 480, 640, 768],
-  "bento-side-bottom": [320, 480, 640, 768],
-  "bento-bottom": [320, 480, 640, 768],
-  grid: [320, 480, 640],
-  compact: [240, 360, 480],
-  "more-news": [320, 480, 640, 768],
+  "newsroom-hero": [640, 960, 1280, 1600],
+  feature: [640, 960, 1280, 1600],
+  "newsroom-card": [540, 820, 1120],
+  side: [540, 820, 1120],
+  grid: [540, 820, 1120],
+  compact: [480, 768, 960],
+  "more-news": [480, 768, 960],
 };
+
 const SIZES: Record<Variant, string> = {
-  feature: "(min-width: 1024px) 66vw, 100vw",
-  "bento-feature": "(min-width: 1024px) 66vw, 100vw",
-  side: "(min-width: 1024px) 33vw, 100vw",
-  "bento-side-top": "(min-width: 1024px) 33vw, 100vw",
-  "bento-side-bottom": "(min-width: 1024px) 33vw, 100vw",
-  "bento-bottom": "(min-width: 1024px) 50vw, 100vw",
-  grid: "(min-width: 1024px) 33vw, 50vw",
-  compact: "(min-width: 1024px) 20vw, 33vw",
-  "more-news": "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw",
+  "newsroom-hero": "(min-width: 1024px) 58vw, 100vw",
+  feature: "(min-width: 1024px) 58vw, 100vw",
+  "newsroom-card": "(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw",
+  side: "(min-width: 1024px) 34vw, 100vw",
+  grid: "(min-width: 1024px) 34vw, (min-width: 640px) 50vw, 100vw",
+  compact: "(min-width: 1024px) 34vw, 100vw",
+  "more-news": "(min-width: 1024px) 34vw, (min-width: 768px) 50vw, 100vw",
 };
 
-// Altura mobile-first fija; a partir de lg la card vive dentro de una grilla
-// con alto de fila explícito (ver NewsListPage.astro) y solo necesita
-// estirarse a esa celda — de ahí el h-full en vez de otro valor fijo.
-const HEIGHT_CLASS: Record<Variant, string> = {
-  feature: "min-h-105 lg:min-h-120",
-  "bento-feature": "h-[400px] lg:h-full",
-  side: "min-h-55",
-  "bento-side-top": "h-[290px] lg:h-full",
-  "bento-side-bottom": "h-[240px] lg:h-full",
-  "bento-bottom": "h-[240px] lg:h-full",
-  grid: "min-h-70",
-  compact: "min-h-45",
-  "more-news": "h-[240px]",
-};
-
-const TITLE_CLASS: Record<Variant, string> = {
-  feature: "text-[26px] lg:text-[36px] leading-[1.12]",
-  "bento-feature": "text-[26px] lg:text-[36px] leading-[1.12]",
-  side: "text-[21px] lg:text-[22px] leading-[1.18]",
-  "bento-side-top": "text-[24px] leading-[1.18]",
-  "bento-side-bottom": "text-[21px] lg:text-[22px] leading-[1.18]",
-  "bento-bottom": "text-[20px] lg:text-[21px] leading-[1.18]",
-  grid: "text-[20px] lg:text-[21px] leading-[1.18]",
-  compact: "text-[18px] leading-[1.18]",
-  "more-news": "text-[21px] lg:text-[22px] leading-[1.18]",
-};
-
-const PADDING_CLASS = isFeature ? "p-[22px] lg:p-8" : "p-[22px] lg:p-6";
-
-// Prioridad: la destacada siempre usa 40% (independientemente del tipo de
-// artículo que caiga ahí); el Report usa el tope de la foto para no cortar
-// el horizonte en fotos de inundación; el resto, 30% para no cortar caras.
-const objectPositionClass = isFeature
-  ? "object-[center_40%]"
+const objectPositionClass = isHeroSplit
+  ? "object-[center_38%]"
   : article.kind === "report"
     ? "object-top"
     : "object-[center_30%]";
 
-const builder = article.image ? urlForImage(article.image.raw) : null;
-const srcset = builder
-  ? WIDTHS[variant].map((w) => `${builder.width(w).fit("crop").auto("format").url()} ${w}w`).join(", ")
-  : null;
-const fallbackSrc = builder ? builder.width(WIDTHS[variant].at(-1)!).fit("crop").auto("format").url() : null;
-const imgAlt = article.image?.alt || article.title;
+const formattedDate = dateFormatter.format(article.date);
 ---
 
-<article class={`group relative isolate overflow-hidden rounded-3xl bg-brand-ink ${HEIGHT_CLASS[variant]}`}>
-  {
-    article.image && srcset && fallbackSrc ? (
-      <img
-        src={fallbackSrc}
-        srcset={srcset}
-        sizes={SIZES[variant]}
-        alt={imgAlt}
-        loading={isFeature ? undefined : "lazy"}
-        decoding="async"
-        class={`absolute inset-0 h-full w-full object-cover ${objectPositionClass} saturate-[.88] motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.04]`}
-      />
-    ) : (
-      <div class={`absolute inset-0 bg-gradient-to-br ${KIND_GRADIENT_CLASS[article.kind]}`} aria-hidden="true" />
-    )
+{
+  isHeroSplit ? (
+    /* Tarjeta Editorial Principal en 2 columnas estilo Apple Newsroom (#FFFFFF) */
+    <article
+      class="newsroom-card group relative isolate grid overflow-hidden rounded-[28px] bg-white ring-1 ring-black/[0.05] lg:grid-cols-12"
+      data-news-card
+      data-kind={article.kind}
+    >
+      <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#E8E8ED] lg:col-span-7 lg:aspect-auto lg:min-h-[380px]">
+        <Image
+          src={article.image.src}
+          alt={article.image.alt}
+          widths={WIDTHS[variant]}
+          sizes={SIZES[variant]}
+          quality={92}
+          decoding="async"
+          class={`newsroom-card__img h-full w-full object-cover ${objectPositionClass}`}
+        />
+      </div>
+
+      <div class="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5 lg:p-10">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.11em] text-[#6E6E73]">
+            <span class={`h-2 w-2 shrink-0 rounded-full ${KIND_DOT_LIGHT[article.kind]}`} aria-hidden="true" />
+            <span>{kindLabel}</span>
+            {article.isFallback && (
+              <span class="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-[#515154]">
+                {t("news.fallbackBadge")}
+              </span>
+            )}
+          </div>
+
+          <h3
+            id={titleId}
+            class="mt-3.5 font-display text-[24px] sm:text-[28px] lg:text-[31px] leading-[1.12] tracking-[-0.03em] text-[#1D1D1F] line-clamp-3"
+          >
+            <a
+              href={href}
+              class="no-underline text-inherit after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue"
+            >
+              {article.title}
+            </a>
+          </h3>
+
+          {article.excerpt && (
+            <p class="mt-3.5 line-clamp-3 text-[15.5px] leading-[1.58] tracking-[-0.01em] text-[#515154]">
+              {article.excerpt}
+            </p>
+          )}
+        </div>
+
+        <div class="mt-7 flex items-center justify-between border-t border-black/[0.06] pt-4">
+          <time class="text-[13.5px] font-medium text-[#86868B]" datetime={article.publishedAt}>
+            {formattedDate}
+          </time>
+          <span
+            class="newsroom-card__arrow grid h-8 w-8 place-items-center rounded-full bg-[#F5F5F7] text-[#1D1D1F]"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </article>
+  ) : (
+    /* Tarjeta Editorial Apilada estilo Apple Newsroom (#FFFFFF, foto limpia 16:10 arriba) */
+    <article
+      class="newsroom-card group relative isolate flex h-full flex-col overflow-hidden rounded-[26px] bg-white ring-1 ring-black/[0.05]"
+      data-news-card
+      data-kind={article.kind}
+    >
+      <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#E8E8ED]">
+        <Image
+          src={article.image.src}
+          alt={article.image.alt}
+          widths={WIDTHS[variant]}
+          sizes={SIZES[variant]}
+          quality={92}
+          loading="lazy"
+          decoding="async"
+          class={`newsroom-card__img h-full w-full object-cover ${objectPositionClass}`}
+        />
+      </div>
+
+      <div class="flex flex-1 flex-col justify-between p-6 sm:p-7">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.11em] text-[#6E6E73]">
+            <span class={`h-[7px] w-[7px] shrink-0 rounded-full ${KIND_DOT_LIGHT[article.kind]}`} aria-hidden="true" />
+            <span>{kindLabel}</span>
+            {article.isFallback && (
+              <span class="rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-[#515154]">
+                {t("news.fallbackBadge")}
+              </span>
+            )}
+          </div>
+
+          <h3
+            id={titleId}
+            class="mt-2.5 font-display text-[20px] sm:text-[22px] leading-[1.18] tracking-[-0.026em] text-[#1D1D1F] line-clamp-3"
+          >
+            <a
+              href={href}
+              class="no-underline text-inherit after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue"
+            >
+              {article.title}
+            </a>
+          </h3>
+
+          {(variant === "newsroom-card" || variant === "grid") && article.excerpt && (
+            <p class="mt-2.5 line-clamp-2 text-[14.5px] leading-[1.54] tracking-[-0.008em] text-[#6E6E73]">
+              {article.excerpt}
+            </p>
+          )}
+        </div>
+
+        <div class="mt-5 flex items-center justify-between pt-3 border-t border-black/[0.05]">
+          <time class="text-[13px] font-medium text-[#86868B]" datetime={article.publishedAt}>
+            {formattedDate}
+          </time>
+          <span
+            class="newsroom-card__arrow grid h-7 w-7 place-items-center rounded-full bg-[#F5F5F7] text-[#1D1D1F]"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+<style>
+  .newsroom-card {
+    --nr-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    box-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.07);
+    transition:
+      transform 400ms var(--nr-ease),
+      box-shadow 400ms var(--nr-ease);
   }
 
-  <div
-    class="absolute inset-0"
-    style="background:linear-gradient(180deg,rgba(9,14,38,0) 0%,rgba(9,14,38,0) 34%,rgba(9,14,38,0.72) 66%,rgba(9,14,38,0.96) 100%)"
-  />
+  .newsroom-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 44px -14px rgb(0 0 0 / 0.12);
+  }
 
-  <div class={`absolute inset-x-0 bottom-0 flex flex-col gap-2.5 ${PADDING_CLASS}`}>
-    <div class="flex flex-wrap items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-white/90">
-      <span class={`h-[7px] w-[7px] shrink-0 rounded-full ${KIND_DOT_CLASS[article.kind]}`} aria-hidden="true" />
-      <span>{kindLabel}</span>
-      <span class="font-normal normal-case tracking-normal text-white/72">
-        · {dateFormatter.format(new Date(article.publishedAt))}
-      </span>
-      {
-        article.isFallback && (
-          <span class="font-normal normal-case tracking-normal text-white/72">· {t("news.fallbackBadge")}</span>
-        )
-      }
-    </div>
+  .newsroom-card__img {
+    transform: scale(1);
+    transition: transform 650ms var(--nr-ease);
+  }
 
-    <h3
-      id={titleId}
-      class={`font-display text-white line-clamp-3 [text-shadow:0_1px_2px_rgba(0,0,0,0.25)] ${TITLE_CLASS[variant]}`}
-    >
-      {article.title}
-    </h3>
+  .newsroom-card:hover .newsroom-card__img {
+    transform: scale(1.035);
+  }
 
-    {
-      isFeature && (
-        <p class="line-clamp-2 text-[15px] leading-normal text-white/85 lg:text-[16px]">{article.excerpt}</p>
-      )
+  .newsroom-card__arrow {
+    transition:
+      background-color 240ms var(--nr-ease),
+      color 240ms var(--nr-ease),
+      transform 240ms var(--nr-ease);
+  }
+
+  .newsroom-card:hover .newsroom-card__arrow {
+    background-color: #1d1d1f;
+    color: #ffffff;
+    transform: translateX(2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .newsroom-card,
+    .newsroom-card__img,
+    .newsroom-card__arrow {
+      transition: none !important;
+      transform: none !important;
     }
-  </div>
-
-  <a
-    href={href}
-    class="after:absolute after:inset-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brand-blue"
-  >
-    <span class="sr-only">{article.title}</span>
-  </a>
-</article>
+  }
+</style>

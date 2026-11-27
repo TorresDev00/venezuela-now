@@ -118,6 +118,17 @@ const ministries = [
   },
 ];
 
+// Foco vertical óptimo por fotografía en el escenario móvil para mantener
+// los rostros siempre despejados en la ventana superior.
+const mobileFocal: Record<string, string> = {
+  semwesven: "center 22%",
+  panorama: "center 24%",
+  "grow-school": "center 16%",
+  ili: "center 20%",
+  "wesley-medical": "center 22%",
+  "iglesia-metodista": "center 24%",
+};
+
 // Contenedor de logo de tamaño fijo e idéntico para los 6 ministerios.
 // Un solo elemento de logo por ministerio (vive dentro del botón, visible
 // tanto colapsado como expandido) — nada de instancias duplicadas.
@@ -137,7 +148,7 @@ function withBold(text: string): string {
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
     <div class="max-w-2xl mb-12 reveal">
-      <h2 id="showcase-heading" class="font-display text-4xl sm:text-5xl font-black text-brand-ink mb-4">
+      <h2 id="showcase-heading" class="font-display text-4xl sm:text-5xl lg:text-[54px] leading-[1.05] tracking-[-0.034em] text-brand-ink mb-4">
         {t("showcase.heading")}
       </h2>
       <p class="text-base sm:text-lg text-slate-500 max-w-xl leading-relaxed">
@@ -160,8 +171,9 @@ function withBold(text: string): string {
               src={m.photo}
               alt={lang === "es" ? m.photoAlt_es : m.photoAlt_en}
               class="w-full h-full object-cover"
-              widths={[480, 768, 1200, 1600]}
-              sizes="100vw"
+              widths={[900, 1280, 1600, 1920]}
+              sizes="(min-width: 1024px) 1280px, 100vw"
+              quality={92}
               loading={i === 0 ? "eager" : "lazy"}
             />
           </div>
@@ -227,12 +239,14 @@ function withBold(text: string): string {
                   data-index={i}
                 >
                   <span
-                    class="showcase-plus flex h-6 w-6 shrink-0 items-center justify-center mr-3 text-white text-sm font-bold leading-none
+                    class="showcase-plus grid h-6 w-6 shrink-0 place-items-center rounded-full mr-3 text-white
                            transition-all duration-300 motion-reduce:transition-none
                            group-data-[active=true]:opacity-0 group-data-[active=true]:w-0 group-data-[active=true]:scale-0 group-data-[active=true]:mr-0"
                     aria-hidden="true"
                   >
-                    +
+                    <svg viewBox="0 0 16 16" class="h-3.5 w-3.5 block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M8 3.5v9M3.5 8h9" />
+                    </svg>
                   </span>
                   <span class={logoBoxClass}>
                     <Image src={m.logo} alt="" class="max-h-full max-w-full object-contain" widths={[120, 180]} sizes="180px" />
@@ -262,263 +276,391 @@ function withBold(text: string): string {
     </div>
   </div>
 
-  <!-- Mobile (<lg): cada pill "crece en su lugar" hasta volverse tarjeta al
-       tocarlo — mismo mecanismo que el accordion desktop (ancho +
-       grid-template-rows 0fr→1fr), solo que la fila es horizontal y en
-       reposo ningún ministerio está activo (a diferencia de desktop, que
-       siempre tiene uno abierto). No es un modal: no hay overlay de pantalla
-       completa ni elementos `fixed` al viewport — todo vive `absolute`
-       dentro de la foto, así el header nunca queda tapado. Vive fuera del
-       contenedor max-w-7xl para ser full-bleed. El bloque desktop de arriba
-       (`hidden lg:block`) no se toca. -->
-  <div
-    class="ministries-showcase-mobile lg:hidden relative mt-8 h-dvh overflow-hidden"
-    data-showcase-mobile
-  >
-    <!-- Fotos: las 6 precargadas, crossfade por opacidad (mismo patrón que Hero/desktop) -->
-    <div class="absolute inset-0" aria-hidden="true">
-      {ministries.map((m, i) => (
-        <div
-          class="showcase-mobile-photo absolute inset-0 opacity-0 transition-opacity duration-500 ease-out motion-reduce:transition-none data-[active=true]:opacity-100"
-          data-index={i}
-          data-active={i === 0 ? "true" : "false"}
-        >
-          <Image
-            src={m.photo}
-            alt={lang === "es" ? m.photoAlt_es : m.photoAlt_en}
-            class="w-full h-full object-cover"
-            widths={[480, 768, 1000]}
-            sizes="100vw"
-            loading={i === 0 ? "eager" : "lazy"}
-          />
-        </div>
-      ))}
-    </div>
-
-    <!-- Degradado inferior: legibilidad de pills, sin tapar la foto -->
+  <!-- Mobile (<lg): Foto protagonista despejada (proporción 4:5 equilibrada) +
+       píldoras flotantes con + que se expanden en GPU (`clip-path: inset(... round)`
+       + resorte Apple sobre una única capa `backdrop-filter`, 0 reflow de texto)
+       + swipe táctil 1:1 tanto con foto limpia como con tarjeta abierta.
+       El bloque desktop de arriba (`hidden lg:block`) permanece intacto. -->
+  <div class="lg:hidden max-w-7xl mx-auto px-4 sm:px-6 mt-4 reveal">
     <div
-      class="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"
-      aria-hidden="true"
-    ></div>
+      class="ms-mobile-stage relative isolate overflow-hidden rounded-[28px] bg-brand-ink min-h-[515px] h-[68svh] max-h-[565px] shadow-[0_22px_50px_-12px_rgba(10,10,35,0.28)] ring-1 ring-inset ring-white/12 select-none"
+      data-showcase-mobile
+      data-expanded="false"
+    >
+      <!-- Capa 1: Pista de fotografías 1:1 deslizable (casi 90% libre en reposo) -->
+      <div class="ms-mobile-track flex h-full w-full" data-ms-track>
+        {ministries.map((m, i) => (
+          <div class="relative h-full w-full shrink-0 overflow-hidden" data-ms-photo-slide>
+            <Image
+              src={m.photo}
+              alt={lang === "es" ? m.photoAlt_es : m.photoAlt_en}
+              class="pointer-events-none h-full w-full object-cover"
+              style={`object-position: ${mobileFocal[m.id] ?? "center 22%"};`}
+              widths={[900, 1280, 1600]}
+              sizes="(max-width: 640px) 135vw, 900px"
+              quality={92}
+              loading={i === 0 ? "eager" : "lazy"}
+              draggable="false"
+            />
+          </div>
+        ))}
+      </div>
 
-    <!-- Fila de pills: cada uno es su propia tarjeta que crece en su lugar -->
-    <div data-row class="showcase-mobile-row absolute inset-x-0 bottom-4 flex items-end overflow-x-auto px-4" data-expanded="false">
-      {ministries.map((m, i) => {
-        const name = lang === "es" ? m.name_es : m.name_en;
-        const tagline = lang === "es" ? m.tagline_es : m.tagline_en;
-        const description = lang === "es" ? m.description_es : m.description_en;
-        const pillId = `showcase-mobile-pill-${m.id}`;
-        const panelId = `showcase-mobile-panel-${m.id}`;
-        return (
-          <div class="showcase-mobile-item group relative flex flex-col glass" data-index={i} data-active="false">
-            <!-- Logo: tamaño fijo siempre, tanto en reposo como activo -->
+      <!-- Scrim sutil: solo protege el pie donde flotan las píldoras y el contador superior -->
+      <div class="ms-mobile-scrim pointer-events-none absolute inset-0 z-10" aria-hidden="true"></div>
+
+      <!-- Indicador superior discreto (foto activa + puntos de progreso) -->
+      <div class="pointer-events-none absolute inset-x-3.5 top-3.5 z-20 flex items-center justify-between">
+        <span
+          class="ms-top-badge rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.08em] text-white/90 tabular-nums"
+          data-ms-counter
+        >
+          01 / 0{ministries.length}
+        </span>
+
+        <div class="ms-top-badge flex items-center gap-1.5 rounded-full px-3 py-1.5" aria-hidden="true">
+          {ministries.map((_, i) => (
+            <span
+              data-ms-top-dot={i}
+              data-active={i === 0 ? "true" : "false"}
+              class="ms-top-dot block h-1.5 w-1.5 rounded-full bg-white/40 transition-all duration-300"
+            />
+          ))}
+        </div>
+      </div>
+
+      <!-- Capa 2 (Estado en reposo): Carrusel flotante de píldoras con + sobre la foto despejada -->
+      <div
+        class="ms-pill-dock absolute inset-x-0 bottom-3.5 z-20 flex items-center gap-2.5 overflow-x-auto px-3.5 py-0.5"
+        data-ms-dock
+      >
+        {ministries.map((m, i) => {
+          const name = lang === "es" ? m.name_es : m.name_en;
+          return (
             <button
               type="button"
-              class="showcase-pill flex items-center justify-center w-28 h-24 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow cursor-pointer"
-              id={pillId}
+              class="ms-dock-pill flex h-[52px] shrink-0 items-center gap-2.5 rounded-full pl-3.5 pr-4 text-left text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+              data-ms-pill={i}
+              data-current={i === 0 ? "true" : "false"}
               aria-expanded="false"
-              aria-controls={panelId}
+              aria-controls="ms-mobile-sheet"
               aria-label={name}
-              data-index={i}
             >
-              <span class="w-24 h-20 flex items-center justify-center shrink-0">
-                <Image src={m.logo} alt="" class="max-h-full max-w-full object-contain" widths={[120, 180]} sizes="180px" />
+              <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/14 text-white/92" aria-hidden="true">
+                <svg viewBox="0 0 16 16" class="h-3 w-3 block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M8 3.75v8.5M3.75 8h8.5" />
+                </svg>
+              </span>
+              <span
+                class:list={[
+                  "flex h-6 w-[92px] items-center justify-center shrink-0",
+                  m.id === "grow-school" && "ms-logo-glow",
+                ]}
+              >
+                <Image
+                  src={m.logo}
+                  alt=""
+                  class="max-h-full max-w-full object-contain"
+                  widths={[130, 200]}
+                  sizes="110px"
+                  draggable="false"
+                />
               </span>
             </button>
+          );
+        })}
+      </div>
 
-            <!-- ×: dentro de la tarjeta, relativa a ella (no al viewport) -->
+      <!-- Capa 3 (Única lámina GPU): Crece desde la píldora tocada vía clip-path + spring -->
+      <div
+        id="ms-mobile-sheet"
+        class="ms-mobile-sheet absolute inset-x-3 sm:inset-x-4 bottom-3 z-30 rounded-[24px]"
+        role="region"
+        aria-live="polite"
+        aria-hidden="true"
+        data-ms-sheet
+        inert
+      >
+        <div class="ms-sheet-inner p-4 sm:p-5" data-ms-sheet-inner>
+          <!-- Cabecera de la tarjeta: logo activo + botón cerrar × -->
+          <div class="mb-2.5 flex items-center justify-between gap-3">
+            <div class="relative h-7 flex-1">
+              {ministries.map((m, i) => (
+                <span
+                  data-ms-card-logo={i}
+                  data-active={i === 0 ? "true" : "false"}
+                  class:list={[
+                    "ms-card-slot absolute inset-y-0 left-0 flex max-w-[144px] items-center justify-start",
+                    m.id === "grow-school" && "ms-logo-glow",
+                  ]}
+                >
+                  <Image
+                    src={m.logo}
+                    alt=""
+                    class="max-h-full w-auto max-w-full object-contain object-left"
+                    widths={[140, 220]}
+                    sizes="144px"
+                    draggable="false"
+                  />
+                </span>
+              ))}
+            </div>
+
             <button
               type="button"
               data-mobile-close
-              class="showcase-mobile-item-close absolute top-3 right-3 z-10 glass w-8 h-8 rounded-[14px] flex items-center justify-center text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow cursor-pointer"
+              class="ms-close-btn grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[#1D1D1F] shadow-[0_4px_12px_rgba(0,0,0,0.28)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
               aria-label={t("showcase.closeAria")}
             >
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5">
+              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.4">
                 <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
-
-            <!-- Contenido revelado: técnica grid-template-rows 0fr→1fr, igual que desktop -->
-            <div id={panelId} role="region" aria-labelledby={pillId} aria-hidden="true" class="showcase-mobile-panel-region">
-              <div class="overflow-hidden">
-                <div class="max-h-[34vh] overflow-y-auto px-6 pb-4 pt-1">
-                  <p class="font-display text-white font-bold text-xl mb-1 pr-8">{name}</p>
-                  <p class="font-serif italic text-white/70 text-sm mb-3">{tagline}</p>
-                  <p class="font-sans text-white/80 text-sm leading-relaxed" set:html={withBold(description)} />
-                </div>
-              </div>
-            </div>
           </div>
-        );
-      })}
-    </div>
 
-    <!-- Flechas de navegación: "cortadas" a la mitad en el borde de la
-         pantalla (mitad del círculo recortada por el overflow-hidden de la
-         sección, la otra mitad asomando hacia adentro) — intencional, no un
-         bug. A la altura aproximada del centro de la tarjeta expandida.
-         Solo visibles mientras hay una tarjeta activa (mismo control de
-         visibilidad que el botón ×). La animación al navegar es la misma
-         que ya dispara `expand()` — crossfade de foto + grid-rows —, solo
-         cambió dónde vive el botón. -->
-    <button
-      type="button"
-      data-mobile-prev
-      inert
-      class="showcase-mobile-arrow showcase-mobile-arrow--prev absolute z-10 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow cursor-pointer"
-      aria-label={t("showcase.prevAria")}
-    >
-      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
-      </svg>
-    </button>
-    <button
-      type="button"
-      data-mobile-next
-      inert
-      class="showcase-mobile-arrow showcase-mobile-arrow--next absolute z-10 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow cursor-pointer"
-      aria-label={t("showcase.nextAria")}
-    >
-      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6" />
-      </svg>
-    </button>
+          <!-- Cuerpo cambiante por ministerio (ancho fijo = 0 reflow al animar) -->
+          <div class="ms-bodies-grid grid">
+            {ministries.map((m, i) => {
+              const name = lang === "es" ? m.name_es : m.name_en;
+              const tagline = lang === "es" ? m.tagline_es : m.tagline_en;
+              const description = lang === "es" ? m.description_es : m.description_en;
+              return (
+                <div
+                  data-ms-card-body={i}
+                  data-active={i === 0 ? "true" : "false"}
+                  class="ms-card-body col-start-1 row-start-1"
+                >
+                  <h3 class="font-display text-[18.5px] sm:text-[20px] leading-[1.16] tracking-[-0.028em] text-white">
+                    {name}
+                  </h3>
+                  <p class="mt-1 mb-2 text-[13px] font-medium leading-[1.35] tracking-[-0.005em] text-brand-yellow/90">
+                    {tagline}
+                  </p>
+                  <p
+                    class="font-sans text-[13.5px] sm:text-[14px] leading-[1.48] text-white/86"
+                    set:html={withBold(description)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <!-- Pie de navegación integrado dentro de la tarjeta (nunca toca bordes del teléfono) -->
+          <div class="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <button
+              type="button"
+              data-mobile-prev
+              class="ms-card-nav grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/12 text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-yellow"
+              aria-label={t("showcase.prevAria")}
+            >
+              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 -translate-x-[0.5px]" fill="none" stroke="currentColor" stroke-width="2.3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+
+            <div class="flex items-center justify-center gap-0.5" role="tablist" aria-label={t("showcase.heading")}>
+              {ministries.map((m, i) => {
+                const name = lang === "es" ? m.name_es : m.name_en;
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={i === 0 ? "true" : "false"}
+                    aria-label={name}
+                    data-ms-dot={i}
+                    data-active={i === 0 ? "true" : "false"}
+                    class="ms-dot-hit flex h-7 min-w-[20px] items-center justify-center px-1 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-brand-yellow"
+                  >
+                    <span class="ms-dot-bar block h-[6px] w-[6px] rounded-full bg-white/35 transition-all duration-300" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              data-mobile-next
+              class="ms-card-nav grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/12 text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-yellow"
+              aria-label={t("showcase.nextAria")}
+            >
+              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 translate-x-[0.5px]" fill="none" stroke="currentColor" stroke-width="2.3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
-  /* Oculta la scrollbar de la fila de pills mobile en todos los navegadores. */
-  .showcase-mobile-row {
+  .ms-mobile-track {
+    touch-action: pan-y;
+  }
+
+  /* Scrim muy limpio: deja 85%+ de la fotografía totalmente cristalina en reposo */
+  .ms-mobile-scrim {
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(10 10 35 / 0.34) 0%,
+        transparent 18%
+      ),
+      linear-gradient(
+        to top,
+        rgb(10 10 35 / 0.72) 0%,
+        rgb(10 10 35 / 0.24) 20%,
+        transparent 36%
+      );
+  }
+
+  .ms-top-badge {
+    background-color: rgb(12 14 34 / 0.52);
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    border: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .ms-top-dot[data-active="true"] {
+    width: 1.125rem;
+    background-color: #ffffff;
+  }
+
+  /* Dock horizontal de píldoras con fade suave en los extremos */
+  .ms-pill-dock {
     scrollbar-width: none;
     -ms-overflow-style: none;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 10px,
+      #000 calc(100% - 18px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 10px,
+      #000 calc(100% - 18px),
+      transparent 100%
+    );
+    transition: opacity 200ms ease, transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
   }
-  /* `justify-content: center` SOLO cuando hay una tarjeta expandida (la
-     única pieza con ancho real en ese momento). En reposo debe quedar en
-     `flex-start` (default): el carrusel tiene 6 pills que desbordan el
-     ancho visible, y con `center` fijo Chrome centra ese overflow,
-     arrancando el scroll a mitad de camino — el pill 0 queda fuera de
-     pantalla en vez de ser el primero visible. */
-  .showcase-mobile-row[data-expanded="true"] {
-    justify-content: center;
-  }
-  .showcase-mobile-row::-webkit-scrollbar {
+  .ms-pill-dock::-webkit-scrollbar {
     display: none;
   }
 
-  /* Cada pill "crece en su lugar" hasta volverse tarjeta — mismo mecanismo
-     que el accordion desktop (ancho + grid-template-rows 0fr→1fr, ver
-     `.showcase-item`/`[role=region]` arriba), adaptado a fila horizontal.
-     CSS plano (no utilidades `data-*` de Tailwind) para tener control total
-     sobre los valores y evitar sorpresas de cascada como la que causó el
-     bug de `translate-y-*` + `group-data-*` en la versión anterior de este
-     panel (Tailwind v4 compone esas utilidades sobre una sola propiedad
-     `translate` compartida; aquí no se usa `translate` en absoluto, pero se
-     mantiene CSS plano por consistencia). El crecimiento vertical NUNCA
-     anima una `height` explícita (eso no es animable de forma fluida desde
-     "auto") — sale enteramente del grid-rows interno, igual que en desktop. */
-  .showcase-mobile-item {
-    /* El espaciado entre pills vive en `margin-right` (no `gap` en la fila)
-       a propósito: así colapsa a 0 junto con el ancho, en el mismo item que
-       se oculta. Con `gap` el espacio entre pares de hermanos colapsados
-       seguiría contando y desplazaría el centrado de forma distinta según
-       qué índice esté activo. */
-    width: 7rem;
-    margin-right: 0.75rem;
-    border-radius: 16px;
-    flex-shrink: 0;
-    overflow: hidden;
-    transition: width 700ms ease-in-out, margin-right 700ms ease-in-out, border-radius 700ms ease-in-out, opacity 300ms ease-out;
-  }
-  .showcase-mobile-item:last-child {
-    margin-right: 0;
-  }
-  .showcase-mobile-item[data-active="true"] {
-    /* Dejamos hueco a los lados (las flechas viven cortadas en el borde de
-       la pantalla, ver `.showcase-mobile-arrow` — este margen les sobra de
-       sobra). Con `justify-center` en la fila y los hermanos en 0 (ancho y
-       margen), esta es la única pieza con tamaño real, así que queda
-       centrada sin importar su índice. */
-    width: calc(100% - 4.5rem);
-    margin-right: 0;
-    border-radius: 24px;
-  }
-  /* Los hermanos se ocultan solo mientras uno está expandido (la fila lleva
-     el flag, no cada item, porque un item no puede saber por sí solo si
-     "otro" está activo). */
-  .showcase-mobile-row[data-expanded="true"] .showcase-mobile-item[data-active="false"] {
-    width: 0;
-    margin-right: 0;
+  .ms-mobile-stage[data-expanded="true"] .ms-pill-dock {
     opacity: 0;
+    transform: translateY(8px) scale(0.97);
     pointer-events: none;
   }
 
-  .showcase-mobile-panel-region {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 700ms ease-in-out;
-  }
-  .showcase-mobile-item[data-active="true"] .showcase-mobile-panel-region {
-    grid-template-rows: 1fr;
+  .ms-dock-pill {
+    background-color: rgb(14 16 38 / 0.74);
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    box-shadow:
+      0 8px 20px -6px rgb(0 0 0 / 0.38),
+      inset 0 1px 0 rgb(255 255 255 / 0.14);
+    transition:
+      transform 120ms ease-out,
+      border-color 220ms ease,
+      background-color 220ms ease;
   }
 
-  .showcase-mobile-item-close {
+  .ms-dock-pill[data-current="true"] {
+    border-color: rgb(255 255 255 / 0.42);
+    background-color: rgb(22 26 56 / 0.84);
+  }
+
+  .ms-dock-pill:active {
+    transform: scale(0.94);
+  }
+
+  /* Única lámina de cristal oscuro para toda la animación (1 sola capa GPU) */
+  .ms-mobile-sheet {
+    background-color: rgb(12 14 34 / 0.86);
+    backdrop-filter: blur(28px) saturate(175%);
+    -webkit-backdrop-filter: blur(28px) saturate(175%);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow:
+      0 18px 42px -10px rgb(0 0 0 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.18);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ms-logo-glow {
+    filter: drop-shadow(0 0 8px rgb(255 255 255 / 0.28));
+  }
+
+  .ms-card-slot,
+  .ms-card-body {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 300ms ease-out;
+    transition: opacity 220ms ease, transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
   }
-  .showcase-mobile-item[data-active="true"] .showcase-mobile-item-close {
+  .ms-card-body {
+    transform: translateY(6px);
+  }
+  .ms-card-slot[data-active="true"],
+  .ms-card-body[data-active="true"] {
     opacity: 1;
     pointer-events: auto;
+    transform: translateY(0);
   }
 
-  /* Flechas: "cortadas" a la mitad en el borde de la pantalla (el círculo
-     está centrado exactamente sobre el borde; la sección tiene
-     `overflow-hidden`, así que recorta la mitad exterior y deja asomando
-     la mitad interior) — look intencional tipo Apple, no un bug. Círculo
-     blanco sólido (no `.glass`) con ícono gris oscuro. Ancladas a la altura
-     aproximada del centro vertical de la tarjeta expandida: la fila de
-     pills vive en `bottom-4` y, expandida, la tarjeta crece hacia arriba
-     hasta ~34vh de contenido + su cabecera — 20vh desde abajo cae
-     aproximadamente a mitad de ese rango. Solo visibles (y enfocables)
-     mientras algún ministerio está expandido. */
-  .showcase-mobile-arrow {
-    bottom: 20vh;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 22px;
-    background: #ffffff;
-    color: #334155;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 300ms ease-out;
+  .ms-close-btn,
+  .ms-card-nav {
+    transition: transform 120ms ease-out, background-color 180ms ease;
   }
-  .showcase-mobile-arrow--prev {
-    left: 0;
-    transform: translateX(-50%);
+  .ms-close-btn:active,
+  .ms-card-nav:active {
+    transform: scale(0.9);
   }
-  .showcase-mobile-arrow--next {
-    right: 0;
-    transform: translateX(50%);
+  .ms-card-nav:hover {
+    background-color: rgb(255 255 255 / 0.22);
   }
-  .showcase-mobile-row[data-expanded="true"] ~ .showcase-mobile-arrow {
-    opacity: 1;
-    pointer-events: auto;
+
+  .ms-dot-hit[data-active="true"] .ms-dot-bar {
+    width: 1.25rem;
+    background-color: #ffffff;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .ms-top-badge,
+    .ms-dock-pill,
+    .ms-mobile-sheet {
+      background-color: rgb(10 10 35 / 0.96);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .showcase-mobile-item,
-    .showcase-mobile-panel-region,
-    .showcase-mobile-item-close,
-    .showcase-mobile-arrow {
-      transition-duration: 0.01ms !important;
+    .ms-pill-dock,
+    .ms-dock-pill,
+    .ms-card-slot,
+    .ms-card-body,
+    .ms-dot-bar,
+    .ms-top-dot {
+      transition: none !important;
     }
   }
 </style>
 
 <script>
-  document.addEventListener('astro:page-load', () => {
+  const boundDesktopRoots = new WeakSet<HTMLElement>();
+
+  function initDesktopShowcase() {
     document.querySelectorAll<HTMLElement>('.ministries-showcase').forEach((root) => {
+      if (boundDesktopRoots.has(root)) return;
+      boundDesktopRoots.add(root);
+
       const items = Array.from(root.querySelectorAll<HTMLElement>('.showcase-item'));
       const photos = Array.from(root.querySelectorAll<HTMLElement>('.showcase-photo'));
       const prevBtn = root.querySelector<HTMLButtonElement>('.showcase-nav-prev');
@@ -570,98 +712,462 @@ function withBold(text: string): string {
       prevBtn?.addEventListener('click', () => activate(activeIndex - 1, true));
       nextBtn?.addEventListener('click', () => activate(activeIndex + 1, true));
     });
-  });
+  }
+
+  if (document.readyState !== 'loading') initDesktopShowcase();
+  document.addEventListener('astro:page-load', initDesktopShowcase);
 </script>
 
 <script>
-  // Showcase mobile (<lg): cada pill "crece en su lugar" hasta volverse
-  // tarjeta — mismo mecanismo que el accordion desktop (ancho +
-  // grid-template-rows), adaptado a una fila horizontal donde, a
-  // diferencia de desktop, en reposo ningún ministerio está activo.
-  // Independiente del script desktop de arriba — no comparte estado ni
-  // selectores con él (las clases `.showcase-item`/`.showcase-pill` se
-  // reutilizan por nombre pero cada root las consulta de forma aislada).
-  document.addEventListener('astro:page-load', () => {
-    document.querySelectorAll<HTMLElement>('[data-showcase-mobile]').forEach((root) => {
-      const photos = Array.from(root.querySelectorAll<HTMLElement>('.showcase-mobile-photo'));
-      const row = root.querySelector<HTMLElement>('[data-row]');
-      const items = Array.from(root.querySelectorAll<HTMLElement>('.showcase-mobile-item'));
-      const prevBtn = root.querySelector<HTMLButtonElement>('[data-mobile-prev]');
-      const nextBtn = root.querySelector<HTMLButtonElement>('[data-mobile-next]');
-      const total = items.length;
-      if (!row || total === 0) return;
+  // Showcase mobile (<lg):
+  // - Foto despejada en reposo con swipe 1:1 + rubber-band + inercia WWDC.
+  // - Al tocar una píldora (+), una única lámina GPU se expande desde las
+  //   coordenadas exactas de esa píldora mediante `clip-path: inset(... round)`
+  //   + resorte Apple (0 reflow de texto, 1 sola capa `backdrop-filter`).
+  // - Al cerrar (× o tocar la foto libre arriba), la tarjeta se contrae de
+  //   vuelta hacia la píldora del ministerio activo.
+  const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const boundMobileRoots = new WeakSet<HTMLElement>();
 
-      let activeIndex = -1;
+  const clamp01 = (v: number) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 
-      function setPhoto(index: number) {
-        photos.forEach((p, i) => {
-          p.dataset.active = i === index ? 'true' : 'false';
+  function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
+    if (dimension <= 0) return 0;
+    return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+  }
+
+  function project(velocityPxPerSec: number, decelerationRate = 0.992): number {
+    return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
+  }
+
+  function initMobileShowcase() {
+    document.querySelectorAll<HTMLElement>('[data-showcase-mobile]').forEach((stage) => {
+      if (boundMobileRoots.has(stage)) return;
+      boundMobileRoots.add(stage);
+
+      const track = stage.querySelector<HTMLElement>('[data-ms-track]');
+      const dock = stage.querySelector<HTMLElement>('[data-ms-dock]');
+      const pills = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-ms-pill]'));
+      const sheet = stage.querySelector<HTMLElement>('[data-ms-sheet]');
+      const sheetInner = stage.querySelector<HTMLElement>('[data-ms-sheet-inner]');
+      const logos = Array.from(stage.querySelectorAll<HTMLElement>('[data-ms-card-logo]'));
+      const bodies = Array.from(stage.querySelectorAll<HTMLElement>('[data-ms-card-body]'));
+      const dots = Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-ms-dot]'));
+      const topDots = Array.from(stage.querySelectorAll<HTMLElement>('[data-ms-top-dot]'));
+      const counterEl = stage.querySelector<HTMLElement>('[data-ms-counter]');
+      const closeBtn = stage.querySelector<HTMLButtonElement>('[data-mobile-close]');
+      const prevBtn = stage.querySelector<HTMLButtonElement>('[data-mobile-prev]');
+      const nextBtn = stage.querySelector<HTMLButtonElement>('[data-mobile-next]');
+
+      const total = pills.length;
+      if (!track || !sheet || !dock || total === 0) return;
+
+      let activeIndex = 0;
+      let isOpen = false;
+      let width = stage.clientWidth || 1;
+
+      // Resorte 1: posición horizontal de la pista de fotos
+      let currentX = 0;
+      let targetX = 0;
+      let velocityX = 0;
+
+      // Resorte 2: apertura/cierre GPU de la píldora → tarjeta (0..1)
+      let morphVal = 0;
+      let morphTarget = 0;
+      let morphVel = 0;
+      // Insets de origen de la píldora relativos a `sheet`
+      let fromInsets = { top: 180, right: 90, bottom: 2, left: 90 };
+
+      let rafId = 0;
+      let lastTick = 0;
+
+      function measurePillInsets(index: number) {
+        const pill = pills[index];
+        if (!pill || !sheet) return;
+        const sRect = sheet.getBoundingClientRect();
+        const pRect = pill.getBoundingClientRect();
+        if (sRect.width <= 0 || sRect.height <= 0 || pRect.width <= 0) return;
+
+        fromInsets = {
+          top: Math.max(0, Math.min(sRect.height - 44, pRect.top - sRect.top)),
+          right: Math.max(0, Math.min(sRect.width - 80, sRect.right - pRect.right)),
+          bottom: Math.max(0, Math.min(sRect.height - 44, sRect.bottom - pRect.bottom)),
+          left: Math.max(0, Math.min(sRect.width - 80, pRect.left - sRect.left)),
+        };
+      }
+
+      function scrollDockToPill(index: number, smooth = true) {
+        const pill = pills[index];
+        if (!pill || !dock) return;
+        const targetScroll =
+          pill.offsetLeft - (dock.clientWidth - pill.offsetWidth) / 2;
+        dock.scrollTo({
+          left: Math.max(0, targetScroll),
+          behavior: smooth && !mqReduce.matches ? 'smooth' : 'instant',
         });
       }
 
-      function setItemState(index: number, active: boolean) {
-        const item = items[index];
-        item.dataset.active = active ? 'true' : 'false';
-        const pill = item.querySelector<HTMLButtonElement>('.showcase-pill');
-        const panel = item.querySelector<HTMLElement>('[role="region"]');
-        pill?.setAttribute('aria-expanded', active ? 'true' : 'false');
-        panel?.setAttribute('aria-hidden', active ? 'false' : 'true');
+      function syncActiveMinistry(index: number) {
+        if (counterEl) {
+          counterEl.textContent = `0${index + 1} / 0${total}`;
+        }
+        pills.forEach((p, i) => {
+          const isCurr = i === index;
+          p.dataset.current = isCurr ? 'true' : 'false';
+          p.setAttribute('aria-expanded', isOpen && isCurr ? 'true' : 'false');
+        });
+        logos.forEach((l, i) => {
+          l.dataset.active = i === index ? 'true' : 'false';
+        });
+        bodies.forEach((b, i) => {
+          b.dataset.active = i === index ? 'true' : 'false';
+        });
+        dots.forEach((d, i) => {
+          const isCurr = i === index;
+          d.dataset.active = isCurr ? 'true' : 'false';
+          d.setAttribute('aria-selected', isCurr ? 'true' : 'false');
+        });
+        topDots.forEach((td, i) => {
+          td.dataset.active = i === index ? 'true' : 'false';
+        });
       }
 
-      function expand(index: number) {
-        const next = ((index % total) + total) % total;
-        if (activeIndex !== -1 && activeIndex !== next) {
-          setItemState(activeIndex, false);
+      function renderFrame() {
+        track!.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
+
+        const m = morphVal;
+        const mc = clamp01(m);
+
+        if (mc <= 0.002 && !isOpen) {
+          sheet!.style.visibility = 'hidden';
+          sheet!.style.opacity = '0';
+          sheet!.style.pointerEvents = 'none';
+          sheet!.style.clipPath = '';
+          if (sheetInner) sheetInner.style.transform = '';
+          return;
         }
+
+        sheet!.style.visibility = 'visible';
+        sheet!.style.pointerEvents = isOpen ? 'auto' : 'none';
+        sheet!.style.opacity = clamp01(mc * 1.35).toFixed(3);
+
+        if (mqReduce.matches || (mc >= 0.999 && Math.abs(morphVel) < 0.005 && isOpen)) {
+          sheet!.style.clipPath = '';
+          if (sheetInner) sheetInner.style.transform = '';
+        } else {
+          // Interpola desde el rectángulo exacto de la píldora hasta la tarjeta completa
+          const inv = Math.max(0, 1 - m);
+          const tIn = fromInsets.top * inv;
+          const rIn = fromInsets.right * inv;
+          const bIn = fromInsets.bottom * inv;
+          const lIn = fromInsets.left * inv;
+          const rad = 24 + 4 * inv;
+          sheet!.style.clipPath = `inset(${tIn.toFixed(1)}px ${rIn.toFixed(1)}px ${bIn.toFixed(1)}px ${lIn.toFixed(1)}px round ${rad.toFixed(1)}px)`;
+
+          if (sheetInner) {
+            const yShift = (1 - m) * 14;
+            sheetInner.style.transform = `translate3d(0, ${yShift.toFixed(2)}px, 0)`;
+          }
+        }
+      }
+
+      function wake() {
+        if (rafId !== 0) return;
+        lastTick = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      const tick = (now: number) => {
+        const rawDt = (now - lastTick) / 1000;
+        lastTick = now;
+        const dt = Math.min(Math.max(rawDt, 0.001), 0.064);
+        const steps = Math.max(1, Math.ceil(dt / 0.004));
+        const h = dt / steps;
+
+        let active = false;
+
+        // Integración pista de fotos
+        if (!isDragging) {
+          const omegaX = (2 * Math.PI) / 0.38;
+          const dampX = 0.86;
+          for (let s = 0; s < steps; s++) {
+            const a = -omegaX * omegaX * (currentX - targetX) - 2 * dampX * omegaX * velocityX;
+            velocityX += a * h;
+            currentX += velocityX * h;
+          }
+          if (Math.abs(currentX - targetX) < 0.35 && Math.abs(velocityX) < 4) {
+            currentX = targetX;
+            velocityX = 0;
+          } else {
+            active = true;
+          }
+        } else {
+          active = true;
+        }
+
+        // Integración lámina GPU (píldora ↔ tarjeta)
+        const respM = isOpen ? 0.42 : 0.32;
+        const dampM = isOpen ? 0.82 : 0.96;
+        const omegaM = (2 * Math.PI) / respM;
+        for (let s = 0; s < steps; s++) {
+          const a = -omegaM * omegaM * (morphVal - morphTarget) - 2 * dampM * omegaM * morphVel;
+          morphVel += a * h;
+          morphVal += morphVel * h;
+        }
+        if (Math.abs(morphVal - morphTarget) < 0.001 && Math.abs(morphVel) < 0.005) {
+          morphVal = morphTarget;
+          morphVel = 0;
+        } else {
+          active = true;
+        }
+
+        renderFrame();
+
+        if (active) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+        }
+      };
+
+      function goToSlide(index: number, initialVx = 0, wrap = false) {
+        width = stage.clientWidth || width || 1;
+        const next = wrap
+          ? ((index % total) + total) % total
+          : Math.max(0, Math.min(total - 1, index));
+
         activeIndex = next;
-        setItemState(activeIndex, true);
-        setPhoto(activeIndex);
-        row!.dataset.expanded = 'true';
-        items.forEach((item, i) => item.toggleAttribute('inert', i !== activeIndex));
-        prevBtn?.removeAttribute('inert');
-        nextBtn?.removeAttribute('inert');
+        targetX = -activeIndex * width;
+        syncActiveMinistry(activeIndex);
+        scrollDockToPill(activeIndex, !isOpen);
+
+        if (mqReduce.matches) {
+          currentX = targetX;
+          velocityX = 0;
+          renderFrame();
+          return;
+        }
+
+        velocityX = initialVx;
+        wake();
       }
 
-      function collapse() {
-        if (activeIndex === -1) return;
-        const closedIndex = activeIndex;
-        setItemState(closedIndex, false);
-        row!.dataset.expanded = 'false';
-        activeIndex = -1;
-        items.forEach((item) => item.removeAttribute('inert'));
-        prevBtn?.setAttribute('inert', '');
-        nextBtn?.setAttribute('inert', '');
-        items[closedIndex].querySelector<HTMLButtonElement>('.showcase-pill')?.focus();
+      function openCard(index: number) {
+        goToSlide(index, 0, false);
+        measurePillInsets(activeIndex);
+
+        isOpen = true;
+        stage.dataset.expanded = 'true';
+        sheet!.removeAttribute('inert');
+        sheet!.setAttribute('aria-hidden', 'false');
+        dock!.toggleAttribute('inert', true);
+        syncActiveMinistry(activeIndex);
+
+        if (mqReduce.matches) {
+          morphVal = morphTarget = 1;
+          morphVel = 0;
+          renderFrame();
+          return;
+        }
+
+        morphTarget = 1;
+        wake();
       }
 
-      items.forEach((item, i) => {
-        const pill = item.querySelector<HTMLButtonElement>('.showcase-pill');
-        pill?.addEventListener('click', () => {
-          if (activeIndex === i) collapse();
-          else expand(i);
-        });
-        item.querySelector<HTMLButtonElement>('[data-mobile-close]')?.addEventListener('click', (e) => {
+      function closeCard(restoreFocus = false) {
+        if (!isOpen) return;
+        // Centra la píldora del ministerio activo de inmediato para que la
+        // tarjeta se contraiga exactamente hacia su píldora correspondiente
+        scrollDockToPill(activeIndex, false);
+        measurePillInsets(activeIndex);
+
+        isOpen = false;
+        stage.dataset.expanded = 'false';
+        sheet!.setAttribute('inert', '');
+        sheet!.setAttribute('aria-hidden', 'true');
+        dock!.removeAttribute('inert');
+        syncActiveMinistry(activeIndex);
+
+        if (restoreFocus) {
+          pills[activeIndex]?.focus();
+        }
+
+        if (mqReduce.matches) {
+          morphVal = morphTarget = 0;
+          morphVel = 0;
+          renderFrame();
+          return;
+        }
+
+        morphTarget = 0;
+        wake();
+      }
+
+      // Eventos de píldoras y botones
+      pills.forEach((pill, i) => {
+        pill.addEventListener('click', (e) => {
           e.stopPropagation();
-          collapse();
+          openCard(i);
         });
       });
 
-      // Las flechas son únicas para toda la fila (fuera de la tarjeta), no
-      // una por ministerio: navegan sobre el índice activo actual.
-      prevBtn?.addEventListener('click', () => expand(activeIndex - 1));
-      nextBtn?.addEventListener('click', () => expand(activeIndex + 1));
+      closeBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeCard(true);
+      });
 
-      // Escape colapsa la tarjeta activa (no es un modal, así que no hace
-      // falta atrapar el foco: los hermanos quedan `inert`, no bloqueados
-      // detrás de un overlay).
-      root.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && activeIndex !== -1) {
+      prevBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(activeIndex - 1, 0, true);
+      });
+
+      nextBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(activeIndex + 1, 0, true);
+      });
+
+      dots.forEach((dot, i) => {
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          goToSlide(i, 0, false);
+        });
+      });
+
+      stage.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen) {
           e.preventDefault();
-          collapse();
+          closeCard(true);
         }
       });
 
-      setPhoto(0);
+      // Arrastre táctil 1:1 (funciona tanto con foto despejada como con tarjeta abierta)
+      // + toque sobre la foto libre para cerrar la tarjeta abierta
+      let activePointerId: number | null = null;
+      let startPointerX = 0;
+      let startPointerY = 0;
+      let dragBaseX = 0;
+      let isDragging = false;
+      let gestureRejected = false;
+      let tappedBackdropPhoto = false;
+      let samples: { x: number; t: number }[] = [];
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const target = e.target as Element | null;
+        if (target?.closest('button') || target?.closest('[data-ms-dock]')) return;
+
+        width = stage.clientWidth || 1;
+        activePointerId = e.pointerId;
+        startPointerX = e.clientX;
+        startPointerY = e.clientY;
+        dragBaseX = currentX;
+        isDragging = false;
+        gestureRejected = false;
+        tappedBackdropPhoto = isOpen && !target?.closest('[data-ms-sheet]');
+        samples = [{ x: e.clientX, t: performance.now() }];
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== activePointerId || gestureRejected) return;
+
+        const dx = e.clientX - startPointerX;
+        const dy = e.clientY - startPointerY;
+
+        if (!isDragging) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+            gestureRejected = true;
+            activePointerId = null;
+            return;
+          }
+          if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+            isDragging = true;
+            tappedBackdropPhoto = false;
+            velocityX = 0;
+            try {
+              stage.setPointerCapture(e.pointerId);
+            } catch {}
+            wake();
+          } else {
+            return;
+          }
+        }
+
+        const now = performance.now();
+        samples.push({ x: e.clientX, t: now });
+        const cutoff = now - 110;
+        while (samples.length > 2 && samples[0].t < cutoff) {
+          samples.shift();
+        }
+
+        const rawX = dragBaseX + dx;
+        const maxX = 0;
+        const minX = -(total - 1) * width;
+
+        if (rawX > maxX) {
+          currentX = maxX + rubberband(rawX - maxX, width);
+        } else if (rawX < minX) {
+          currentX = minX - rubberband(minX - rawX, width);
+        } else {
+          currentX = rawX;
+        }
+
+        renderFrame();
+      });
+
+      const finishPointer = (e: PointerEvent) => {
+        if (e.pointerId !== activePointerId) return;
+        activePointerId = null;
+
+        if (!isDragging) {
+          if (tappedBackdropPhoto && e.type === 'pointerup') {
+            closeCard(false);
+          }
+          return;
+        }
+
+        isDragging = false;
+        try {
+          if (stage.hasPointerCapture(e.pointerId)) {
+            stage.releasePointerCapture(e.pointerId);
+          }
+        } catch {}
+
+        const now = performance.now();
+        samples.push({ x: e.clientX, t: now });
+        const first = samples[0];
+        const last = samples[samples.length - 1];
+        const elapsedSec = (last.t - first.t) / 1000;
+        const vx = elapsedSec > 0.012 ? (last.x - first.x) / elapsedSec : 0;
+
+        const projectedX = currentX + project(vx);
+        const rawSlide = Math.round(-projectedX / width);
+        const clampedSlide = Math.max(
+          activeIndex - 1,
+          Math.min(activeIndex + 1, rawSlide),
+        );
+
+        goToSlide(clampedSlide, vx, false);
+      };
+
+      stage.addEventListener('pointerup', finishPointer);
+      stage.addEventListener('pointercancel', finishPointer);
+
+      const ro = new ResizeObserver(() => {
+        const nextWidth = stage.clientWidth;
+        if (!nextWidth || Math.abs(nextWidth - width) < 1) return;
+        width = nextWidth;
+        currentX = -activeIndex * width;
+        targetX = currentX;
+        velocityX = 0;
+        renderFrame();
+      });
+      ro.observe(stage);
+
+      syncActiveMinistry(0);
+      renderFrame();
     });
-  });
+  }
+
+  if (document.readyState !== 'loading') initMobileShowcase();
+  document.addEventListener('astro:page-load', initMobileShowcase);
 </script>

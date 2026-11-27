@@ -1,12 +1,20 @@
 ---
 /**
- * ImpactCard — estilo Apple Feature Cards (iPhone / iPad Pro)
- * - Portada limpia: eyebrow superior del ministerio + cifra protagonista inferior
- *   sobre scrim oscuro profundo para máximo contraste sobre cualquier foto.
- * - Al activar (+ → ×): en lugar de una burbuja sólida opaca, la foto se acerca
- *   sutilmente y se materializa un cristal oscuro esmerilado (`backdrop-filter`)
- *   con salida fluida de texto (blur + desplazamiento corto ascendente, curva
- *   `cubic-bezier(0.32, 0.72, 0, 1)`), 100% interrumpible en cualquier instante.
+ * ImpactCard — Apple Fluid Interface (WWDC "Designing Fluid Interfaces")
+ *
+ * Enfoque 1:
+ * 1. Continuidad espacial (§7): El eyebrow del ministerio ("GROW SCHOOL") es único
+ *    y permanece anclado sin parpadear; la cifra protagonista ("3,000+") viaja en
+ *    trayectoria ascendente acoplada hacia el titular amarillo del panel y regresa
+ *    por el mismo camino al cerrar.
+ * 2. Materialización real del cristal (§12 "Materialize, don't just fade"):
+ *    El desenfoque (`backdrop-filter: blur(0px → 28px)`) y la saturación emergen
+ *    progresivamente junto al acercamiento óptico de la fotografía.
+ * 3. Física de resortes reales e interrumpibles (§1, §3, §4):
+ *    Motor de resortes parametrizado por `(damping, response)` con preservación de
+ *    velocidad en tiempo real, cascada línea por línea del párrafo y dibujo vivo
+ *    de la barra amarilla de la cita (`scaleY: 0 → 1`) + respuesta táctil en
+ *    `pointerdown`.
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
@@ -59,18 +67,23 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     src={coverUrl}
     alt={coverAlt}
     class="impact-card__cover"
+    data-ic-cover
     loading="lazy"
-    widths={[420, 640, 900]}
-    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+    widths={[900, 1280, 1600, 1920, 2400]}
+    sizes="(min-width: 1024px) 840px, (min-width: 640px) 780px, 160vw"
+    quality={92}
   />
 
-  <div class="impact-card__scrim" aria-hidden="true"></div>
+  <div class="impact-card__scrim" data-ic-scrim aria-hidden="true"></div>
+
+  <!-- Eyebrow compartido: ancla espacial permanente entre portada y panel -->
+  <h3 class="impact-card__eyebrow" id={`${uid}-title`} data-ic-eyebrow>
+    {title}
+  </h3>
 
   <!-- Cara frontal limpia estilo Apple Feature Card -->
   <div class="impact-card__front" data-ic-front>
-    <h3 class="impact-card__eyebrow" id={`${uid}-title`}>{title}</h3>
-
-    <div class="impact-card__bottom">
+    <div class="impact-card__bottom" data-ic-bottom>
       <p class="impact-card__stat">
         {
           statIsNumeric ? (
@@ -93,7 +106,7 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     </div>
   </div>
 
-  <!-- Lámina esmerilada oscura que se materializa sobre la foto viva -->
+  <!-- Lámina esmerilada oscura que se materializa progresivamente sobre la foto -->
   <div
     class="impact-card__panel"
     id={`${uid}-panel`}
@@ -104,23 +117,43 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     inert
   >
     <div class="impact-card__panel-inner" data-ic-scroll>
-      <p class="impact-card__panel-eyebrow" data-reveal style="--i: 0">{title}</p>
-      <p class="impact-card__panel-stat" data-reveal style="--i: 1">
+      <p class="impact-card__panel-stat" data-ic-panel-stat>
         <span class="impact-card__panel-stat-num">{stat}</span>
         <span> {statLabel}</span>
       </p>
-      <p class="impact-card__paragraph" data-reveal style="--i: 2">{paragraph}</p>
+
+      <p class="impact-card__paragraph">
+        <span class="impact-card__sr-only">{paragraph}</span>
+        <span
+          class="impact-card__lines"
+          aria-hidden="true"
+          data-ic-lines
+          data-raw={paragraph}
+        >{paragraph}</span>
+      </p>
+
       {
         quote && (
-          <blockquote class="impact-card__quote" data-reveal style="--i: 3">
-            {quote}
+          <blockquote class="impact-card__quote" data-ic-quote-wrap>
+            <span
+              class="impact-card__quote-bar"
+              aria-hidden="true"
+              data-ic-quote-bar
+            />
+            <span class="impact-card__sr-only">{quote}</span>
+            <span
+              class="impact-card__lines"
+              aria-hidden="true"
+              data-ic-quote-lines
+              data-raw={quote}
+            >{quote}</span>
           </blockquote>
         )
       }
     </div>
   </div>
 
-  <!-- Botón circular + / × estilo Apple -->
+  <!-- Botón circular + / × estilo Apple con respuesta inmediata en pointerdown -->
   <button
     type="button"
     class="impact-card__toggle"
@@ -131,15 +164,27 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     data-label-close={closeLabel}
     data-ic-toggle
   >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+    <svg
+      data-ic-toggle-icon
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.1"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <path d="M12 5.75v12.5M5.75 12h12.5"></path>
     </svg>
   </button>
 </article>
 
 <script>
-  const prefersReducedMotion = () =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mqReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mqReducedTransparency = window.matchMedia(
+    "(prefers-reduced-transparency: reduce)",
+  );
+
+  const clamp01 = (v: number) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
 
   function countUp(el: HTMLElement) {
     const target = Number(el.dataset.target);
@@ -159,7 +204,7 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
         suffix;
     };
 
-    if (prefersReducedMotion()) return render(target);
+    if (mqReducedMotion.matches) return render(target);
 
     const duration = 1200;
     let start: number | null = null;
@@ -167,7 +212,7 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
 
     const tick = (now: number) => {
       start ??= now;
-      const t = Math.min(Math.max((now - start) / duration, 0), 1);
+      const t = clamp01((now - start) / duration);
       const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
       render(target * eased);
       if (t < 1) requestAnimationFrame(tick);
@@ -175,71 +220,682 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     requestAnimationFrame(tick);
   }
 
-  function setOpen(card: HTMLElement, open: boolean) {
-    const toggle = card.querySelector<HTMLButtonElement>("[data-ic-toggle]");
-    const panel = card.querySelector<HTMLElement>("[data-ic-panel]");
-    const front = card.querySelector<HTMLElement>("[data-ic-front]");
-    if (!toggle || !panel || !front) return;
+  /**
+   * Divide un bloque de texto en líneas visuales reales (`<span class="ic-line">`)
+   * respetando el ancho actual del contenedor para animar cada línea en el compositor
+   * con una sola capa por renglón.
+   */
+  function splitIntoVisualLines(container: HTMLElement): HTMLElement[] {
+    const raw = (container.dataset.raw ?? container.textContent ?? "").trim();
+    if (!raw) return [];
 
-    card.classList.toggle("is-open", open);
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute(
-      "aria-label",
-      (open ? toggle.dataset.labelClose : toggle.dataset.labelOpen) ?? "",
+    const width = Math.round(container.clientWidth);
+    const prevWidth = Number(container.dataset.splitWidth ?? -1);
+    const existing = Array.from(
+      container.querySelectorAll<HTMLElement>(":scope > .ic-line"),
     );
-    panel.toggleAttribute("inert", !open);
-    panel.setAttribute("aria-hidden", String(!open));
-    front.setAttribute("aria-hidden", String(open));
+    if (width > 0 && Math.abs(width - prevWidth) <= 1 && existing.length > 0) {
+      return existing;
+    }
 
-    if (open) {
-      const scroller = panel.querySelector<HTMLElement>("[data-ic-scroll]");
-      if (scroller) scroller.scrollTop = 0;
+    const words = raw.split(/\s+/);
+    container.textContent = "";
+    const probes: HTMLSpanElement[] = [];
+
+    for (let i = 0; i < words.length; i++) {
+      const span = document.createElement("span");
+      span.style.display = "inline-block";
+      span.textContent = words[i];
+      container.appendChild(span);
+      if (i < words.length - 1) {
+        container.appendChild(document.createTextNode(" "));
+      }
+      probes.push(span);
+    }
+
+    // Única lectura sincrónica de geometría (sin layout thrashing)
+    const buckets: string[][] = [];
+    let currentTop = -Infinity;
+
+    for (let i = 0; i < probes.length; i++) {
+      const top = probes[i].offsetTop;
+      if (buckets.length === 0 || Math.abs(top - currentTop) > 3) {
+        buckets.push([words[i]]);
+        currentTop = top;
+      } else {
+        buckets[buckets.length - 1].push(words[i]);
+      }
+    }
+
+    container.textContent = "";
+    const lineEls: HTMLElement[] = [];
+    for (const lineWords of buckets) {
+      const line = document.createElement("span");
+      line.className = "ic-line";
+      line.textContent = lineWords.join(" ");
+      container.appendChild(line);
+      lineEls.push(line);
+    }
+
+    if (width > 0) container.dataset.splitWidth = String(width);
+    return lineEls;
+  }
+
+  interface Spring {
+    value: number;
+    velocity: number;
+    target: number;
+    damping: number;
+    response: number;
+    delayMs: number;
+    pendingTarget: number | null;
+  }
+
+  function makeSpring(initial = 0, damping = 1, response = 0.4): Spring {
+    return {
+      value: initial,
+      velocity: 0,
+      target: initial,
+      damping,
+      response,
+      delayMs: 0,
+      pendingTarget: null,
+    };
+  }
+
+  function retarget(
+    sp: Spring,
+    nextTarget: number,
+    damping: number,
+    response: number,
+    delayMs = 0,
+  ) {
+    sp.damping = damping;
+    sp.response = response;
+    if (delayMs <= 0) {
+      sp.delayMs = 0;
+      sp.pendingTarget = null;
+      sp.target = nextTarget;
+    } else {
+      sp.delayMs = delayMs;
+      sp.pendingTarget = nextTarget;
     }
   }
 
-  let globalListenersBound = false;
+  /**
+   * Integra la ecuación diferencial del resorte de Apple (`damping`, `response`)
+   * con sub-pasos de <=4ms para estabilidad numérica perfecta a 60/120/144Hz
+   * preservando siempre velocidad y posición al interrumpir.
+   */
+  function stepSpring(sp: Spring, dtSec: number): boolean {
+    let remainingSec = dtSec;
 
-  document.addEventListener("astro:page-load", () => {
-    const cards = document.querySelectorAll<HTMLElement>("[data-ic-card]");
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const counter = entry.target.querySelector<HTMLElement>("[data-ic-count]");
-          if (counter) countUp(counter);
-          io.unobserve(entry.target);
+    if (sp.delayMs > 0) {
+      const dtMs = dtSec * 1000;
+      if (dtMs < sp.delayMs) {
+        sp.delayMs -= dtMs;
+        // Si aún tenía impulso previo al ser reprogramado, sigue integrándose hacia su target actual
+        if (
+          Math.abs(sp.value - sp.target) < 0.0006 &&
+          Math.abs(sp.velocity) < 0.003
+        ) {
+          sp.value = sp.target;
+          sp.velocity = 0;
+          return true; // sigue activo esperando delayMs
         }
-      },
-      { threshold: 0.35 },
-    );
-    cards.forEach((card) => io.observe(card));
+      } else {
+        const consumedSec = sp.delayMs / 1000;
+        remainingSec = Math.max(0, dtSec - consumedSec);
+        sp.delayMs = 0;
+        if (sp.pendingTarget !== null) {
+          sp.target = sp.pendingTarget;
+          sp.pendingTarget = null;
+        }
+      }
+    }
 
-    if (globalListenersBound) return;
-    globalListenersBound = true;
+    if (remainingSec > 0) {
+      const omega = (2 * Math.PI) / Math.max(0.08, sp.response);
+      const steps = Math.max(1, Math.ceil(remainingSec / 0.004));
+      const h = remainingSec / steps;
+      for (let i = 0; i < steps; i++) {
+        const accel =
+          -omega * omega * (sp.value - sp.target) -
+          2 * sp.damping * omega * sp.velocity;
+        sp.velocity += accel * h;
+        sp.value += sp.velocity * h;
+      }
+    }
 
-    document.addEventListener("click", (event) => {
-      const target = event.target as Element | null;
-      const card = target?.closest<HTMLElement>("[data-ic-card]");
-      if (!card) return;
+    const settled =
+      sp.delayMs <= 0 &&
+      sp.pendingTarget === null &&
+      Math.abs(sp.value - sp.target) < 0.0006 &&
+      Math.abs(sp.velocity) < 0.003;
 
-      if (target?.closest("[data-ic-toggle]")) {
-        setOpen(card, !card.classList.contains("is-open"));
+    if (settled) {
+      sp.value = sp.target;
+      sp.velocity = 0;
+      return false;
+    }
+    return true;
+  }
+
+  class ImpactCardController {
+    card: HTMLElement;
+    cover: HTMLElement | null;
+    scrim: HTMLElement | null;
+    eyebrow: HTMLElement | null;
+    front: HTMLElement | null;
+    bottom: HTMLElement | null;
+    panel: HTMLElement | null;
+    scroller: HTMLElement | null;
+    panelStat: HTMLElement | null;
+    linesWrap: HTMLElement | null;
+    quoteBar: HTMLElement | null;
+    quoteLinesWrap: HTMLElement | null;
+    toggle: HTMLButtonElement | null;
+    toggleIcon: SVGElement | null;
+
+    paraLines: HTMLElement[] = [];
+    quoteLines: HTMLElement[] = [];
+
+    isOpen = false;
+    isHovered = false;
+    rafId = 0;
+    lastTime = 0;
+
+    glass = makeSpring(0, 0.96, 0.48);
+    stat = makeSpring(0, 0.74, 0.48);
+    btnRot = makeSpring(0, 0.64, 0.38);
+    btnPress = makeSpring(0, 0.65, 0.22);
+    cardLift = makeSpring(0, 0.92, 0.38);
+    cardPress = makeSpring(0, 0.78, 0.24);
+    quoteBarSp = makeSpring(0, 0.8, 0.5);
+    paraSprings: Spring[] = [];
+    quoteSprings: Spring[] = [];
+
+    constructor(card: HTMLElement) {
+      this.card = card;
+      this.cover = card.querySelector("[data-ic-cover]");
+      this.scrim = card.querySelector("[data-ic-scrim]");
+      this.eyebrow = card.querySelector("[data-ic-eyebrow]");
+      this.front = card.querySelector("[data-ic-front]");
+      this.bottom = card.querySelector("[data-ic-bottom]");
+      this.panel = card.querySelector("[data-ic-panel]");
+      this.scroller = card.querySelector("[data-ic-scroll]");
+      this.panelStat = card.querySelector("[data-ic-panel-stat]");
+      this.linesWrap = card.querySelector("[data-ic-lines]");
+      this.quoteBar = card.querySelector("[data-ic-quote-bar]");
+      this.quoteLinesWrap = card.querySelector("[data-ic-quote-lines]");
+      this.toggle = card.querySelector("[data-ic-toggle]");
+      this.toggleIcon = card.querySelector("[data-ic-toggle-icon]");
+
+      this.prepareLines();
+      this.bindEvents();
+      this.renderFrame(true);
+    }
+
+    prepareLines() {
+      if (this.linesWrap) {
+        this.paraLines = splitIntoVisualLines(this.linesWrap);
+        this.paraSprings = this.paraLines.map((_, idx) => {
+          const prev = this.paraSprings[idx];
+          return prev ?? makeSpring(this.isOpen ? 1 : 0, 0.75, 0.48);
+        });
+      }
+      if (this.quoteLinesWrap) {
+        this.quoteLines = splitIntoVisualLines(this.quoteLinesWrap);
+        this.quoteSprings = this.quoteLines.map((_, idx) => {
+          const prev = this.quoteSprings[idx];
+          return prev ?? makeSpring(this.isOpen ? 1 : 0, 0.76, 0.48);
+        });
+      }
+    }
+
+    bindEvents() {
+      // Respuesta inmediata en pointerdown (apple-design §1)
+      this.toggle?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (mqReducedMotion.matches) return;
+        retarget(this.btnPress, 1, 0.7, 0.18);
+        this.wake();
+      });
+
+      const releaseBtn = () => {
+        if (this.btnPress.target !== 0 || this.btnPress.pendingTarget !== null) {
+          retarget(this.btnPress, 0, 0.62, 0.28);
+          this.wake();
+        }
+      };
+      this.toggle?.addEventListener("pointerup", releaseBtn);
+      this.toggle?.addEventListener("pointercancel", releaseBtn);
+      this.toggle?.addEventListener("pointerleave", releaseBtn);
+
+      this.card.addEventListener("pointerdown", (e) => {
+        if (this.isOpen || mqReducedMotion.matches) return;
+        if ((e.target as Element | null)?.closest("[data-ic-toggle]")) return;
+        retarget(this.cardPress, 1, 0.82, 0.2);
+        this.wake();
+      });
+
+      const releaseCard = () => {
+        if (
+          this.cardPress.target !== 0 ||
+          this.cardPress.pendingTarget !== null
+        ) {
+          retarget(this.cardPress, 0, 0.75, 0.3);
+          this.wake();
+        }
+      };
+      this.card.addEventListener("pointerup", releaseCard);
+      this.card.addEventListener("pointercancel", releaseCard);
+      this.card.addEventListener("pointerleave", () => {
+        releaseCard();
+        if (this.isHovered) {
+          this.isHovered = false;
+          if (!mqReducedMotion.matches) {
+            retarget(this.cardLift, 0, 0.94, 0.42);
+            this.wake();
+          }
+        }
+      });
+
+      this.card.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "touch") return;
+        this.isHovered = true;
+        if (!this.isOpen && !mqReducedMotion.matches) {
+          retarget(this.cardLift, 1, 0.9, 0.4);
+          this.wake();
+        }
+      });
+
+      this.toggle?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.setOpen(!this.isOpen);
+      });
+
+      this.card.addEventListener("click", (e) => {
+        if (this.isOpen) return;
+        if ((e.target as Element | null)?.closest("[data-ic-toggle]")) return;
+        this.setOpen(true);
+      });
+    }
+
+    handleResize() {
+      const prevCount = this.paraLines.length + this.quoteLines.length;
+      this.prepareLines();
+      if (this.paraLines.length + this.quoteLines.length !== prevCount) {
+        this.renderFrame(true);
+      }
+    }
+
+    setOpen(open: boolean) {
+      if (this.isOpen === open) return;
+      this.isOpen = open;
+
+      this.prepareLines();
+
+      this.card.classList.toggle("is-open", open);
+      if (this.toggle) {
+        this.toggle.setAttribute("aria-expanded", String(open));
+        this.toggle.setAttribute(
+          "aria-label",
+          (open
+            ? this.toggle.dataset.labelClose
+            : this.toggle.dataset.labelOpen) ?? "",
+        );
+      }
+      if (this.panel) {
+        this.panel.toggleAttribute("inert", !open);
+        this.panel.setAttribute("aria-hidden", String(!open));
+      }
+      if (this.front) {
+        this.front.setAttribute("aria-hidden", String(open));
+      }
+      if (open && this.scroller && this.glass.value < 0.05) {
+        this.scroller.scrollTop = 0;
+      }
+
+      if (mqReducedMotion.matches) {
+        const v = open ? 1 : 0;
+        this.glass.value = this.glass.target = v;
+        this.stat.value = this.stat.target = v;
+        this.btnRot.value = this.btnRot.target = v;
+        this.quoteBarSp.value = this.quoteBarSp.target = v;
+        this.cardLift.value = this.cardLift.target = 0;
+        this.cardPress.value = this.cardPress.target = 0;
+        this.paraSprings.forEach((s) => {
+          s.value = s.target = v;
+          s.delayMs = 0;
+          s.pendingTarget = null;
+        });
+        this.quoteSprings.forEach((s) => {
+          s.value = s.target = v;
+          s.delayMs = 0;
+          s.pendingTarget = null;
+        });
+        this.renderFrame(true);
         return;
       }
-      if (!card.classList.contains("is-open") && target?.closest("[data-ic-front]")) {
-        setOpen(card, true);
+
+      if (open) {
+        // Apertura: materialización del vidrio + viaje ascendente del stat + ola de líneas + dibujo de cita
+        retarget(this.cardLift, 0, 0.94, 0.36);
+        retarget(this.cardPress, 0, 0.85, 0.26);
+        retarget(this.glass, 1, 0.96, 0.5);
+        retarget(this.btnRot, 1, 0.64, 0.38);
+        retarget(this.stat, 1, 0.74, 0.48, 0);
+
+        const baseDelay = 55;
+        const lineStep = 34;
+        this.paraSprings.forEach((sp, i) => {
+          retarget(sp, 1, 0.75, 0.48, baseDelay + i * lineStep);
+        });
+
+        const quoteStart =
+          baseDelay + Math.min(this.paraSprings.length, 6) * 28 + 45;
+        retarget(this.quoteBarSp, 1, 0.8, 0.5, quoteStart);
+        this.quoteSprings.forEach((sp, i) => {
+          retarget(sp, 1, 0.76, 0.48, quoteStart + 25 + i * 32);
+        });
+      } else {
+        // Cierre simétrico y ágil (critically damped, sin rebote al guardar)
+        retarget(this.glass, 0, 0.98, 0.38);
+        retarget(this.btnRot, 0, 0.72, 0.34);
+        retarget(this.stat, 0, 0.94, 0.38, 20);
+
+        retarget(this.quoteBarSp, 0, 1.0, 0.26, 0);
+        this.quoteSprings.forEach((sp) => {
+          retarget(sp, 0, 1.0, 0.25, 0);
+        });
+
+        const n = this.paraSprings.length;
+        this.paraSprings.forEach((sp, i) => {
+          const revIdx = Math.max(0, n - 1 - i);
+          retarget(sp, 0, 1.0, 0.28, Math.min(revIdx * 8, 40));
+        });
+
+        if (this.isHovered) {
+          retarget(this.cardLift, 1, 0.92, 0.4);
+        }
       }
+
+      this.wake();
+    }
+
+    wake() {
+      if (this.rafId !== 0) return;
+      this.lastTime = performance.now();
+      this.rafId = requestAnimationFrame(this.tick);
+    }
+
+    tick = (now: number) => {
+      const rawDt = (now - this.lastTime) / 1000;
+      this.lastTime = now;
+      const dt = Math.min(Math.max(rawDt, 0.001), 0.064);
+
+      let active = false;
+      active = stepSpring(this.glass, dt) || active;
+      active = stepSpring(this.stat, dt) || active;
+      active = stepSpring(this.btnRot, dt) || active;
+      active = stepSpring(this.btnPress, dt) || active;
+      active = stepSpring(this.cardLift, dt) || active;
+      active = stepSpring(this.cardPress, dt) || active;
+      active = stepSpring(this.quoteBarSp, dt) || active;
+
+      for (let i = 0; i < this.paraSprings.length; i++) {
+        active = stepSpring(this.paraSprings[i], dt) || active;
+      }
+      for (let i = 0; i < this.quoteSprings.length; i++) {
+        active = stepSpring(this.quoteSprings[i], dt) || active;
+      }
+
+      this.renderFrame(!active);
+
+      if (active) {
+        this.rafId = requestAnimationFrame(this.tick);
+      } else {
+        this.rafId = 0;
+      }
+    };
+
+    renderFrame(settled: boolean) {
+      const g = clamp01(this.glass.value);
+      const reduceMotion = mqReducedMotion.matches;
+      const reduceTransp = mqReducedTransparency.matches;
+
+      // 1. Card: elevación en hover + compresión táctil en pointerdown
+      const liftY = -3 * this.cardLift.value;
+      const pressScale = 1 - 0.014 * this.cardPress.value;
+      if (
+        settled &&
+        Math.abs(liftY) < 0.01 &&
+        Math.abs(1 - pressScale) < 0.0005
+      ) {
+        this.card.style.transform = "";
+      } else {
+        this.card.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${pressScale.toFixed(4)})`;
+      }
+
+      // 2. Fotografía viva: zoom continuo entre hover y apertura
+      if (this.cover) {
+        const scale = reduceMotion
+          ? 1
+          : 1 + 0.026 * this.cardLift.value + 0.072 * this.glass.value;
+        this.cover.style.transform =
+          settled && Math.abs(scale - 1) < 0.0005
+            ? ""
+            : `scale(${scale.toFixed(4)})`;
+      }
+
+      // 3. Scrim frontal
+      if (this.scrim) {
+        this.scrim.style.opacity = (1 - g).toFixed(3);
+      }
+
+      // 4. Eyebrow compartido: permanece firme arriba y adapta sutilmente su presencia
+      if (this.eyebrow) {
+        const alpha = 0.94 - g * 0.32;
+        this.eyebrow.style.color = `rgb(255 255 255 / ${alpha.toFixed(3)})`;
+        this.eyebrow.style.textShadow =
+          g > 0.85
+            ? "none"
+            : `0 1px 8px rgb(10 10 35 / ${(0.45 * (1 - g)).toFixed(3)})`;
+      }
+
+      // 5. Viaje acoplado del Stat (abajo → titular superior, y regreso simétrico)
+      const st = this.stat.value;
+      const stClamped = clamp01(st);
+      if (this.bottom) {
+        if (settled && !this.isOpen) {
+          this.bottom.style.opacity = "1";
+          this.bottom.style.transform = "";
+          this.bottom.style.filter = "";
+        } else {
+          const frontOpacity = clamp01(1 - stClamped * 2.15);
+          const frontY = reduceMotion ? 0 : -88 * st;
+          const frontScale = reduceMotion ? 1 : 1 - 0.11 * stClamped;
+          const frontBlur = reduceMotion ? 0 : clamp01(stClamped * 1.9) * 6;
+          this.bottom.style.opacity = frontOpacity.toFixed(3);
+          this.bottom.style.transform = `translate3d(0, ${frontY.toFixed(2)}px, 0) scale(${frontScale.toFixed(4)})`;
+          this.bottom.style.filter =
+            frontBlur > 0.05 ? `blur(${frontBlur.toFixed(2)}px)` : "none";
+        }
+      }
+
+      // 6. Materialización real del cristal oscuro esmerilado (apple-design §12)
+      if (this.panel) {
+        const visible = g > 0.002 || this.isOpen;
+        this.panel.style.visibility = visible ? "visible" : "hidden";
+        this.panel.style.pointerEvents = this.isOpen ? "auto" : "none";
+
+        if (reduceTransp) {
+          this.panel.style.opacity = g.toFixed(3);
+          this.panel.style.backgroundColor = "rgb(10 10 35 / 0.96)";
+          this.panel.style.backdropFilter = "none";
+          this.panel.style.setProperty("-webkit-backdrop-filter", "none");
+        } else {
+          const blurPx = g * 28;
+          const satPct = 100 + g * 65;
+          const bgAlpha = g * 0.82;
+          const rimAlpha = g * 0.14;
+          this.panel.style.opacity = clamp01(g * 1.15).toFixed(3);
+          this.panel.style.backgroundColor = `rgb(10 10 35 / ${bgAlpha.toFixed(3)})`;
+          const bf =
+            blurPx < 0.1
+              ? "none"
+              : `blur(${blurPx.toFixed(1)}px) saturate(${satPct.toFixed(0)}%)`;
+          this.panel.style.backdropFilter = bf;
+          this.panel.style.setProperty("-webkit-backdrop-filter", bf);
+          this.panel.style.boxShadow = `inset 0 1px 0 rgb(255 255 255 / ${rimAlpha.toFixed(3)})`;
+        }
+      }
+
+      // 7. Stat superior del panel (llega con resorte siguiendo el vector ascendente)
+      if (this.panelStat) {
+        if (settled && this.isOpen) {
+          this.panelStat.style.opacity = "1";
+          this.panelStat.style.transform = "";
+          this.panelStat.style.filter = "";
+        } else {
+          const pAlpha = clamp01((stClamped - 0.1) / 0.9);
+          const pY = reduceMotion ? 0 : (1 - st) * 48;
+          const pScale = reduceMotion ? 1 : 0.94 + 0.06 * st;
+          const pBlur = reduceMotion ? 0 : (1 - pAlpha) * 6;
+          this.panelStat.style.opacity = pAlpha.toFixed(3);
+          this.panelStat.style.transform = `translate3d(0, ${pY.toFixed(2)}px, 0) scale(${pScale.toFixed(4)})`;
+          this.panelStat.style.filter =
+            pBlur > 0.05 ? `blur(${pBlur.toFixed(2)}px)` : "none";
+        }
+      }
+
+      // 8. Cascada editorial línea por línea del párrafo
+      for (let i = 0; i < this.paraLines.length; i++) {
+        const el = this.paraLines[i];
+        const sp = this.paraSprings[i];
+        if (!sp) continue;
+
+        if (settled && this.isOpen) {
+          el.style.opacity = "1";
+          el.style.transform = "";
+          el.style.filter = "";
+        } else {
+          const s = sp.value;
+          const c = clamp01(s);
+          const y = reduceMotion ? 0 : (1 - s) * 26;
+          const blur = reduceMotion ? 0 : (1 - c) * 4.5;
+          el.style.opacity = c.toFixed(3);
+          el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+          el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
+        }
+      }
+
+      // 9. Cita viva: barra amarilla dibujándose hacia abajo + líneas emergiendo
+      if (this.quoteBar) {
+        const qb = this.quoteBarSp.value;
+        const qbc = clamp01(qb);
+        this.quoteBar.style.opacity = qbc.toFixed(3);
+        this.quoteBar.style.transform = reduceMotion
+          ? "none"
+          : `scaleY(${Math.max(0, qb).toFixed(4)})`;
+      }
+
+      for (let i = 0; i < this.quoteLines.length; i++) {
+        const el = this.quoteLines[i];
+        const sp = this.quoteSprings[i];
+        if (!sp) continue;
+
+        if (settled && this.isOpen) {
+          el.style.opacity = "1";
+          el.style.transform = "";
+          el.style.filter = "";
+        } else {
+          const s = sp.value;
+          const c = clamp01(s);
+          const x = reduceMotion ? 0 : (1 - s) * -8;
+          const y = reduceMotion ? 0 : (1 - s) * 16;
+          const blur = reduceMotion ? 0 : (1 - c) * 3.5;
+          el.style.opacity = c.toFixed(3);
+          el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+          el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
+        }
+      }
+
+      // 10. Botón + / × con compresión táctil + rotación con resorte elástico sutil
+      if (this.toggle) {
+        const bScale = 1 - 0.11 * this.btnPress.value;
+        this.toggle.style.transform =
+          settled && Math.abs(1 - bScale) < 0.0005
+            ? ""
+            : `scale(${bScale.toFixed(4)})`;
+      }
+      if (this.toggleIcon) {
+        const deg = this.btnRot.value * 45;
+        this.toggleIcon.style.transform =
+          settled && Math.abs(deg) < 0.05
+            ? ""
+            : `rotate(${deg.toFixed(2)}deg)`;
+      }
+    }
+  }
+
+  const controllers = new WeakMap<HTMLElement, ImpactCardController>();
+  const allControllers = new Set<ImpactCardController>();
+  let globalBound = false;
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const counter =
+          entry.target.querySelector<HTMLElement>("[data-ic-count]");
+        if (counter) countUp(counter);
+        io.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.35 },
+  );
+
+  const ro = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const ctrl = controllers.get(entry.target as HTMLElement);
+      ctrl?.handleResize();
+    }
+  });
+
+  function initImpactCards() {
+    allControllers.clear();
+    const cards = document.querySelectorAll<HTMLElement>("[data-ic-card]");
+
+    cards.forEach((card) => {
+      if (!controllers.has(card)) {
+        io.observe(card);
+        ro.observe(card);
+        controllers.set(card, new ImpactCardController(card));
+      }
+      const ctrl = controllers.get(card);
+      if (ctrl) allControllers.add(ctrl);
     });
+
+    if (globalBound) return;
+    globalBound = true;
 
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
-      document.querySelectorAll<HTMLElement>("[data-ic-card].is-open").forEach((card) => {
-        const hadFocus = card.contains(document.activeElement);
-        setOpen(card, false);
-        if (hadFocus) card.querySelector<HTMLButtonElement>("[data-ic-toggle]")?.focus();
+      allControllers.forEach((ctrl) => {
+        if (!ctrl.isOpen) return;
+        const hadFocus = ctrl.card.contains(document.activeElement);
+        ctrl.setOpen(false);
+        if (hadFocus) ctrl.toggle?.focus();
       });
     });
-  });
+  }
+
+  if (document.readyState !== "loading") {
+    initImpactCards();
+  }
+  document.addEventListener("astro:page-load", initImpactCards);
 </script>
 
 <style>
@@ -259,23 +915,21 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     box-shadow:
       0 14px 36px -10px rgb(10 10 35 / 0.14),
       inset 0 0 0 1px rgb(255 255 255 / 0.08);
-    transition:
-      transform 420ms var(--ic-apple-ease),
-      box-shadow 420ms var(--ic-apple-ease);
+    transition: box-shadow 420ms var(--ic-apple-ease);
   }
 
   .impact-card:not(.is-open) {
     cursor: pointer;
+    user-select: none;
   }
 
   .impact-card:not(.is-open):hover {
-    transform: translateY(-3px);
     box-shadow:
-      0 22px 48px -12px rgb(10 10 35 / 0.2),
-      inset 0 0 0 1px rgb(255 255 255 / 0.12);
+      0 24px 52px -12px rgb(10 10 35 / 0.22),
+      inset 0 0 0 1px rgb(255 255 255 / 0.13);
   }
 
-  /* Fotografía viva: zoom orgánico sutil en hover y un poco más profundo al abrir */
+  /* Fotografía viva (sin will-change permanente para evitar texturas borrosas en GPU) */
   .impact-card__cover {
     position: absolute;
     inset: 0;
@@ -284,20 +938,9 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     height: 100%;
     object-fit: cover;
     object-position: var(--ic-focal, center);
-    transform: scale(1);
-    transition: transform 620ms var(--ic-apple-ease);
   }
 
-  .impact-card:not(.is-open):hover .impact-card__cover {
-    transform: scale(1.025);
-  }
-
-  .impact-card.is-open .impact-card__cover {
-    transform: scale(1.06);
-  }
-
-  /* Scrim en 2 zonas con brand-ink (#0A0A23) para contraste real sobre camisas/batas claras,
-     dejando libre y luminoso el centro donde están los rostros. */
+  /* Scrim en 2 zonas con brand-ink (#0A0A23) para contraste real sobre camisas/batas claras */
   .impact-card__scrim {
     position: absolute;
     inset: 0;
@@ -317,11 +960,25 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
         rgb(10 10 35 / 0.3) 44%,
         transparent 62%
       );
-    transition: opacity 320ms var(--ic-apple-ease);
   }
 
-  .impact-card.is-open .impact-card__scrim {
-    opacity: 0;
+  /* Eyebrow compartido (ancla espacial permanente) */
+  .impact-card__eyebrow {
+    position: absolute;
+    top: 1.625rem;
+    left: 1.75rem;
+    right: 1.75rem;
+    z-index: 4;
+    margin: 0;
+    pointer-events: none;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.94);
+    text-shadow: 0 1px 8px rgb(10 10 35 / 0.45);
   }
 
   /* ── Cara frontal ─────────────────────────────────────────────────────── */
@@ -331,42 +988,19 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     z-index: 2;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 1.625rem 1.75rem;
-    opacity: 1;
-    translate: 0 0;
-    filter: blur(0px);
-    transition:
-      opacity 280ms var(--ic-apple-ease) 80ms,
-      translate 340ms var(--ic-apple-ease) 80ms,
-      filter 260ms var(--ic-apple-ease) 80ms;
+    justify-content: flex-end;
+    padding: 3.2rem 1.75rem 1.625rem;
   }
 
   .impact-card.is-open .impact-card__front {
-    opacity: 0;
-    translate: 0 -8px;
-    filter: blur(5px);
     pointer-events: none;
-    transition:
-      opacity 180ms ease 0ms,
-      translate 220ms var(--ic-apple-ease) 0ms,
-      filter 180ms ease 0ms;
-  }
-
-  .impact-card__eyebrow {
-    margin: 0;
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgb(255 255 255 / 0.92);
-    text-shadow: 0 1px 8px rgb(10 10 35 / 0.45);
   }
 
   .impact-card__bottom {
     position: relative;
     padding-right: calc(var(--ic-btn) + 0.75rem);
+    transform-origin: left bottom;
+    will-change: transform, opacity;
   }
 
   .impact-card__stat {
@@ -377,10 +1011,12 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
   .impact-card__stat-value {
     font-family: var(--font-display);
     font-size: clamp(2.75rem, 4.4vw, 3.375rem);
-    font-weight: 900;
-    letter-spacing: -0.015em;
+    font-weight: 760;
+    letter-spacing: -0.036em;
+    font-optical-sizing: auto;
     color: #ffffff;
     font-variant-numeric: tabular-nums;
+    font-feature-settings: "cv11" 1, "tnum" 1;
   }
 
   .impact-card__stat-label {
@@ -398,24 +1034,9 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     position: absolute;
     inset: 0;
     z-index: 3;
-    background-color: rgb(10 10 35 / 0.84);
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition:
-      opacity 280ms var(--ic-apple-ease),
-      visibility 0s linear 280ms;
-  }
-
-  .impact-card.is-open .impact-card__panel {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      opacity 360ms var(--ic-apple-ease),
-      visibility 0s linear 0s;
   }
 
   .impact-card__panel-inner {
@@ -423,20 +1044,26 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 1.75rem 1.75rem 4.5rem;
+    /* Espacio superior exacto bajo el eyebrow compartido + borde difuminado al hacer scroll */
+    padding: 3.15rem 1.75rem 4.5rem;
     display: flex;
     flex-direction: column;
     scrollbar-width: thin;
     scrollbar-color: rgb(255 255 255 / 0.25) transparent;
-  }
-
-  .impact-card__panel-eyebrow {
-    margin: 0 0 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgb(255 255 255 / 0.58);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2.35rem,
+      #000 2.85rem,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 2.35rem,
+      #000 2.85rem,
+      #000 100%
+    );
   }
 
   .impact-card__panel-stat {
@@ -446,6 +1073,8 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     line-height: 1.35;
     letter-spacing: -0.015em;
     color: #ffffff;
+    transform-origin: left top;
+    will-change: transform, opacity;
   }
 
   .impact-card__panel-stat-num {
@@ -459,41 +1088,54 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     font-size: 0.9375rem;
     line-height: 1.62;
     letter-spacing: -0.005em;
-    color: rgb(255 255 255 / 0.88);
+    color: rgb(255 255 255 / 0.9);
+  }
+
+  .impact-card__lines {
+    display: block;
+  }
+
+  .impact-card :global(.ic-line) {
+    display: block;
+    will-change: transform, opacity;
   }
 
   .impact-card__quote {
+    position: relative;
     margin: auto 0 0;
-    padding: 0.125rem 2.75rem 0.125rem 0.875rem;
-    border-left: 2px solid rgb(254 237 35 / 0.8);
+    padding: 0.125rem 2.75rem 0.125rem 0.9375rem;
     font-family: var(--font-sans);
     font-style: normal;
     font-size: 0.875rem;
     font-weight: 500;
-    line-height: 1.5;
-    color: rgb(255 255 255 / 0.78);
+    line-height: 1.52;
+    color: rgb(255 255 255 / 0.8);
   }
 
-  /* ── Coreografía Apple del texto (Blur-Up Reveal, interrumpible) ─────── */
-  .impact-card [data-reveal] {
-    opacity: 0;
-    translate: 0 12px;
-    filter: blur(6px);
-    transition:
-      opacity 140ms ease 0ms,
-      translate 160ms ease 0ms,
-      filter 140ms ease 0ms;
+  .impact-card__quote-bar {
+    position: absolute;
+    left: 0;
+    top: 0.125rem;
+    bottom: 0.125rem;
+    width: 2px;
+    border-radius: 9999px;
+    background-color: rgb(254 237 35 / 0.88);
+    box-shadow: 0 0 10px rgb(254 237 35 / 0.25);
+    transform-origin: center top;
+    transform: scaleY(0);
+    will-change: transform, opacity;
   }
 
-  .impact-card.is-open [data-reveal] {
-    opacity: 1;
-    translate: 0 0;
-    filter: blur(0px);
-    transition:
-      opacity 380ms var(--ic-apple-ease),
-      translate 440ms var(--ic-apple-ease),
-      filter 360ms var(--ic-apple-ease);
-    transition-delay: calc(85ms + var(--i, 0) * 55ms);
+  .impact-card__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   /* ── Botón circular + / × estilo Apple ────────────────────────────────── */
@@ -501,7 +1143,7 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     position: absolute;
     right: var(--ic-btn-gap);
     bottom: var(--ic-btn-gap);
-    z-index: 4;
+    z-index: 5;
     display: grid;
     place-items: center;
     width: var(--ic-btn);
@@ -515,40 +1157,35 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
     color: #ffffff;
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.24);
     cursor: pointer;
+    touch-action: manipulation;
+    will-change: transform;
     transition:
-      background-color 240ms var(--ic-apple-ease),
-      border-color 240ms var(--ic-apple-ease),
-      color 240ms var(--ic-apple-ease),
-      transform 140ms ease;
+      background-color 260ms var(--ic-apple-ease),
+      border-color 260ms var(--ic-apple-ease),
+      color 260ms var(--ic-apple-ease),
+      box-shadow 260ms var(--ic-apple-ease);
   }
 
   .impact-card__toggle:hover {
     background-color: rgb(40 42 64 / 0.88);
-    border-color: rgb(255 255 255 / 0.3);
-  }
-
-  .impact-card__toggle:active {
-    transform: scale(0.92);
+    border-color: rgb(255 255 255 / 0.32);
   }
 
   .impact-card.is-open .impact-card__toggle {
     background-color: #ffffff;
     border-color: transparent;
     color: var(--color-brand-ink);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.32);
   }
 
   .impact-card.is-open .impact-card__toggle:hover {
-    background-color: rgb(255 255 255 / 0.9);
+    background-color: rgb(255 255 255 / 0.92);
   }
 
   .impact-card__toggle svg {
     width: 1.125rem;
     height: 1.125rem;
-    transition: transform 380ms var(--ic-apple-ease);
-  }
-
-  .impact-card.is-open .impact-card__toggle svg {
-    transform: rotate(45deg);
+    will-change: transform;
   }
 
   .impact-card__toggle:focus-visible {
@@ -557,36 +1194,10 @@ const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .impact-card__panel {
-      background-color: rgb(10 10 35 / 0.96);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
     .impact-card__toggle {
       background-color: rgb(10 10 35 / 0.92);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .impact-card,
-    .impact-card__cover,
-    .impact-card__front,
-    .impact-card__scrim,
-    .impact-card__panel,
-    .impact-card__toggle,
-    .impact-card__toggle svg,
-    .impact-card [data-reveal],
-    .impact-card.is-open [data-reveal] {
-      transition-duration: 0.01ms !important;
-      transition-delay: 0s !important;
-      filter: none !important;
-    }
-    .impact-card:not(.is-open):hover,
-    .impact-card:not(.is-open):hover .impact-card__cover,
-    .impact-card.is-open .impact-card__cover {
-      transform: none;
     }
   }
 </style>

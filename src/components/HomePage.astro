@@ -87,7 +87,7 @@ const stats = [
             </p>
             <h2
               id="situacion-heading"
-              class="font-display text-4xl sm:text-5xl lg:text-[52px] font-black leading-[1.06] tracking-[-0.02em] text-brand-ink"
+              class="font-display text-4xl sm:text-5xl lg:text-[54px] leading-[1.05] tracking-[-0.034em] text-brand-ink"
             >
               {t("situation.heading")}
             </h2>
@@ -107,7 +107,7 @@ const stats = [
                 <span class="text-white/55 mb-5 inline-flex">
                   <Fragment set:html={stat.icon} />
                 </span>
-                <div class="font-display text-[48px] sm:text-[56px] lg:text-[62px] font-black leading-none tracking-[-0.01em] tabular-nums text-white">
+                <div class="font-display text-[48px] sm:text-[56px] lg:text-[62px] leading-none tracking-[-0.036em] tabular-nums text-white">
                   {stat.number}
                 </div>
                 <p class="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-white">
@@ -129,13 +129,7 @@ const stats = [
     {/* <OrganizationsGrid /> — versión grid estática, conservada como alternativa */}
     <MinistriesShowcase />
 
-    <NewsSection lang={lang} server:defer>
-      <div slot="fallback" class="py-16" style="background-color: var(--color-surface-cool)" aria-hidden="true">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="h-185 animate-pulse rounded-3xl bg-slate-200/70"></div>
-        </div>
-      </div>
-    </NewsSection>
+    <NewsSection lang={lang} />
 
     <CtaBand />
   </main>

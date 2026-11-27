@@ -1,12 +1,10 @@
 ---
+import { Image } from "astro:assets";
+import { render } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import Header from "../Header.astro";
 import Footer from "../Footer.astro";
 import NewsCard from "./NewsCard.astro";
-import { PortableText } from "astro-portabletext";
-import PortableImage from "./PortableImage.astro";
-import PortableYoutube from "./PortableYoutube.astro";
-import { urlForImage } from "../../lib/sanity";
 import { getLatest, type NewsArticle } from "../../lib/news";
 import { getLangFromUrl, useTranslations, useTranslatedPath, type Lang } from "../../i18n/utils";
 
@@ -15,6 +13,7 @@ interface Props {
 }
 
 const { article } = Astro.props;
+const { Content } = await render(article.entry);
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -33,16 +32,32 @@ const KIND_LABEL_KEY = {
   report: "news.chipReport",
 } as const;
 
-const heroImage = article.image ? urlForImage(article.image.raw)?.width(1600).fit("max").auto("format").url() : null;
+const KIND_DOT = {
+  news: "bg-[#3031FE]",
+  story: "bg-[#E11D48]",
+  report: "bg-[#0D9488]",
+} as const;
 
-const moreNews = (await getLatest(lang, 4)).filter((a) => a.id !== article.id).slice(0, 3);
+const moreNews = (await getLatest(lang, 4))
+  .filter((a) => a.translationKey !== article.translationKey)
+  .slice(0, 3);
 
-const layoutAlternates = (Object.entries(article.alternates) as [Lang, string][]).map(([code, slug]) => ({
-  code,
-  href: new URL(`${translatePath("news", code)}/${slug}`, Astro.site),
-}));
+const layoutAlternates = (Object.entries(article.alternates) as [Lang, string][]).map(
+  ([code, slug]) => ({
+    code,
+    href: new URL(`${translatePath("news", code)}/${slug}`, Astro.site),
+  }),
+);
+
+const headerLangUrls = Object.fromEntries(
+  (Object.entries(article.alternates) as [Lang, string][]).map(([code, slug]) => [
+    code,
+    `${translatePath("news", code)}/${slug}`,
+  ]),
+) as Partial<Record<Lang, string>>;
 
 const canonicalHref = layoutAlternates.find((a) => a.code === lang)?.href ?? null;
+const ogImageSrc = article.image.src.src;
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -50,55 +65,74 @@ const jsonLd = {
   headline: article.title,
   description: article.excerpt,
   datePublished: article.publishedAt,
-  ...(heroImage ? { image: [heroImage] } : {}),
+  image: [new URL(ogImageSrc, Astro.site).toString()],
   author: { "@type": "Organization", name: "Venezuela NOW" },
   publisher: { "@type": "Organization", name: "Venezuela NOW" },
   ...(canonicalHref ? { mainEntityOfPage: canonicalHref.toString() } : {}),
 };
 ---
 
-<Layout title={article.title} description={article.excerpt} image={heroImage ?? undefined} alternates={layoutAlternates}>
-  <Header />
-  <main id="main-content" class="pt-32 pb-24">
+<Layout
+  title={`${article.title} · Venezuela NOW`}
+  description={article.excerpt}
+  image={ogImageSrc}
+  alternates={layoutAlternates}
+>
+  <Header langUrls={headerLangUrls} />
+  <main id="main-content" class="bg-white pt-28 sm:pt-32 pb-24">
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
     <article class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-      <nav class="mb-6 flex items-center gap-2 text-sm text-slate-500 reveal" aria-label={t("news.breadcrumbNews")}>
-        <a href={translatePath("home")} class="hover:text-brand-blue transition-colors">{t("news.breadcrumbHome")}</a>
-        <span aria-hidden="true">/</span>
-        <a href={translatePath("news")} class="hover:text-brand-blue transition-colors">{t("news.breadcrumbNews")}</a>
+      <nav
+        class="mb-7 flex items-center gap-2 text-[13.5px] font-medium text-[#6E6E73]"
+        aria-label={t("news.breadcrumbNews")}
+      >
+        <a href={translatePath("home")} class="hover:text-[#1D1D1F] no-underline transition-colors">
+          {t("news.breadcrumbHome")}
+        </a>
+        <span aria-hidden="true" class="text-black/25">/</span>
+        <a href={translatePath("news")} class="hover:text-[#1D1D1F] no-underline transition-colors">
+          {t("news.breadcrumbNews")}
+        </a>
       </nav>
 
-      <header class="mb-8 reveal">
-        <span class="inline-block bg-brand-crimson text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">
-          {t(KIND_LABEL_KEY[article.kind])}
-        </span>
-        <h1 class="font-display text-3xl sm:text-5xl font-black text-brand-ink leading-tight mb-4">
+      <header class="mb-9">
+        <div class="mb-4 flex flex-wrap items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.11em] text-[#6E6E73]">
+          <span class={`h-2 w-2 rounded-full ${KIND_DOT[article.kind]}`} aria-hidden="true" />
+          <span>{t(KIND_LABEL_KEY[article.kind])}</span>
+          <span class="font-medium normal-case tracking-normal text-[#86868B]">
+            · <time datetime={article.publishedAt}>{dateFormatter.format(article.date)}</time>
+          </span>
+        </div>
+
+        <h1 class="font-display text-3xl sm:text-5xl leading-[1.07] tracking-[-0.033em] text-[#1D1D1F]">
           {article.title}
         </h1>
-        <time class="font-serif italic text-slate-500" datetime={article.publishedAt}>
-          {dateFormatter.format(new Date(article.publishedAt))}
-        </time>
+
+        <p class="mt-4 text-[18px] sm:text-[20px] leading-[1.52] tracking-[-0.012em] text-[#515154]">
+          {article.excerpt}
+        </p>
 
         {
           article.isFallback && (
-            <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               {t("news.fallbackNotice")}
             </p>
           )
         }
       </header>
 
-      {
-        heroImage && (
-          <img
-            src={heroImage}
-            alt={article.image?.alt ?? ""}
-            class="mb-10 w-full rounded-3xl object-cover reveal"
-            loading="eager"
-          />
-        )
-      }
+      <div class="mb-10 overflow-hidden rounded-[26px] bg-[#F5F5F7] ring-1 ring-black/[0.05]">
+        <Image
+          src={article.image.src}
+          alt={article.image.alt}
+          widths={[768, 1200, 1600]}
+          sizes="(min-width: 800px) 768px, 100vw"
+          quality={92}
+          loading="eager"
+          class="w-full object-cover"
+        />
+      </div>
 
       {
         article.kind === "report" && article.attachmentUrl && (
@@ -106,36 +140,39 @@ const jsonLd = {
             href={article.attachmentUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="mb-10 flex items-center gap-3 rounded-2xl bg-brand-yellow px-6 py-4 font-bold text-brand-ink hover:brightness-105 transition reveal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink w-fit"
+            class="mb-10 inline-flex items-center gap-2.5 rounded-full bg-[#1D1D1F] px-6 py-3.5 text-[14.5px] font-semibold text-white no-underline transition hover:bg-[#323236] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-blue"
           >
-            {t("news.downloadReport")}
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            <span>{t("news.downloadReport")}</span>
           </a>
         )
       }
 
-      <div class="article-body reveal">
-        <PortableText
-          value={article.body as any}
-          components={{
-            type: {
-              image: PortableImage,
-              youtubeEmbed: PortableYoutube,
-            },
-          }}
-        />
+      <div class="article-body">
+        <Content />
       </div>
     </article>
 
     {
       moreNews.length > 0 && (
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20 reveal" aria-labelledby="more-news-heading">
-          <h2 id="more-news-heading" class="font-display text-[28px] lg:text-[32px] font-black text-brand-ink mb-6">
-            {t("news.moreNews")}
-          </h2>
-          <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
-            {moreNews.map((item) => (
-              <NewsCard article={item} variant="more-news" />
-            ))}
+        <section
+          class="mt-20 border-t border-black/[0.06] bg-[#F5F5F7] py-16 -mb-24"
+          aria-labelledby="more-news-heading"
+        >
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2
+              id="more-news-heading"
+              class="font-display text-[28px] lg:text-[34px] leading-[1.08] tracking-[-0.03em] text-[#1D1D1F] mb-8"
+            >
+              {t("news.moreNews")}
+            </h2>
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {moreNews.map((item) => (
+                <NewsCard article={item} variant="more-news" lang={lang} />
+              ))}
+            </div>
           </div>
         </section>
       )
@@ -146,25 +183,26 @@ const jsonLd = {
 
 <style>
   .article-body {
-    max-width: 38rem;
-    margin-inline: auto;
     font-size: 1.0625rem;
-    line-height: 1.75;
-    color: #374151;
+    line-height: 1.72;
+    letter-spacing: -0.008em;
+    color: #3a3a3c;
   }
   .article-body :global(h2) {
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 1.5rem;
-    color: var(--color-brand-ink);
-    margin-top: 2rem;
+    font-weight: 760;
+    font-size: 1.625rem;
+    letter-spacing: -0.028em;
+    color: #1d1d1f;
+    margin-top: 2.25rem;
     margin-bottom: 0.75rem;
   }
   .article-body :global(h3) {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 720;
     font-size: 1.25rem;
-    color: var(--color-brand-ink);
+    letter-spacing: -0.022em;
+    color: #1d1d1f;
     margin-top: 1.75rem;
     margin-bottom: 0.5rem;
   }
@@ -174,22 +212,25 @@ const jsonLd = {
   .article-body :global(a) {
     color: var(--color-brand-blue);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .article-body :global(blockquote) {
-    border-left: 3px solid var(--color-brand-yellow);
+    border-left: 3px solid var(--color-brand-ink);
     padding-left: 1.25rem;
-    font-style: italic;
-    color: #4a5568;
-    margin: 1.5rem 0;
+    font-weight: 500;
+    color: #1d1d1f;
+    margin: 1.75rem 0;
   }
   .article-body :global(ul),
   .article-body :global(ol) {
-    margin: 1rem 0 1.25rem 1.5rem;
+    padding-left: 1.5rem;
+    margin-bottom: 1.25rem;
   }
-  .article-body :global(ul) {
-    list-style-type: disc;
+  .article-body :global(li) {
+    margin-bottom: 0.4rem;
   }
-  .article-body :global(ol) {
-    list-style-type: decimal;
+  .article-body :global(img) {
+    border-radius: 1.25rem;
+    margin: 1.75rem 0;
   }
 </style>

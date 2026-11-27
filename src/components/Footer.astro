@@ -1,55 +1,72 @@
 ---
+/**
+ * Footer — Estilo Apple Claro (`#F5F5F7`)
+ *
+ * Superficie arquitectónica clara con `/logo-dark.webp`, divisores finos
+ * `border-black/[0.08]`, tipografía serena `#1D1D1F` / `#6E6E73` y nota legal
+ * 501(c)(3) + seguridad Stripe.
+ */
 import { getLangFromUrl, useTranslations, useTranslatedPath } from "../i18n/utils";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 
+const homePath = translatePath("home");
+
 const navLinks = [
-  { href: "#situacion",    label: t("nav.ourWork") },
-  { href: "#involucrarse", label: t("nav.getInvolved") },
-  { href: "#historias",    label: t("nav.news") },
-  { href: translatePath("donate"), label: t("nav.donate") },
+  { href: `${homePath}#respuesta`, label: t("nav.ourWork") },
+  { href: `${homePath}#quienes-somos`, label: t("nav.about") },
+  { href: `${homePath}#ministerios-showcase`, label: t("nav.ministries") },
+  { href: translatePath("news"), label: t("nav.news") },
 ];
 
 const legalLinks = [
   { href: translatePath("privacy"), label: t("footer.privacy") },
-  { href: translatePath("terms"),   label: t("footer.terms") },
+  { href: translatePath("terms"), label: t("footer.terms") },
 ];
 
 const year = new Date().getFullYear();
 ---
 
-<footer id="acerca" class="surface-dark text-white pt-16 pb-10" aria-labelledby="footer-heading">
+<footer
+  class="bg-[#F5F5F7] text-[#6E6E73] border-t border-black/[0.06] pt-16 pb-12"
+  aria-labelledby="footer-heading"
+>
   <h2 id="footer-heading" class="sr-only">{t("footer.srHeading")}</h2>
 
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-14">
-
+    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 pb-12">
       <!-- Marca y misión -->
-      <div class="lg:col-span-2">
-        <a href={translatePath("home")} aria-label={t("nav.homeAria")}>
+      <div class="lg:col-span-6">
+        <a
+          href={translatePath("home")}
+          aria-label={t("nav.homeAria")}
+          class="inline-block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-blue rounded-lg"
+        >
           <img
-            src="/logo.webp"
+            src="/logo-dark.webp"
             alt="Venezuela NOW"
-            class="h-16 w-auto mb-5"
+            class="h-12 w-auto mb-4"
             loading="lazy"
           />
         </a>
-        <p class="text-white/65 text-sm leading-relaxed max-w-xs">
+        <p class="text-[14px] leading-[1.62] tracking-[-0.008em] text-[#6E6E73] max-w-sm">
           {t("footer.mission")}
         </p>
       </div>
 
       <!-- Navegación -->
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-widest text-white/35 mb-5">{t("footer.navHeading")}</h3>
-        <ul class="space-y-3">
-          {navLinks.map(link => (
+      <div class="lg:col-span-3">
+        <h3 class="text-[12px] font-semibold tracking-[-0.005em] text-[#1D1D1F] mb-3.5">
+          {t("footer.navHeading")}
+        </h3>
+        <ul class="space-y-2.5">
+          {navLinks.map((link) => (
             <li>
               <a
                 href={link.href}
-                class="text-white/65 hover:text-white text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                class="text-[13.5px] text-[#424245] hover:text-[#1D1D1F] no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
               >
                 {link.label}
               </a>
@@ -58,42 +75,47 @@ const year = new Date().getFullYear();
         </ul>
       </div>
 
-      <!-- Legal -->
-      <div>
-        <h3 class="text-xs font-bold uppercase tracking-widest text-white/35 mb-5">{t("footer.legalHeading")}</h3>
-        <ul class="space-y-3">
-          {legalLinks.map(link => (
+      <!-- Legal y acción -->
+      <div class="lg:col-span-3">
+        <h3 class="text-[12px] font-semibold tracking-[-0.005em] text-[#1D1D1F] mb-3.5">
+          {t("footer.legalHeading")}
+        </h3>
+        <ul class="space-y-2.5">
+          {legalLinks.map((link) => (
             <li>
               <a
                 href={link.href}
-                class="text-white/65 hover:text-white text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+                class="text-[13.5px] text-[#424245] hover:text-[#1D1D1F] no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
               >
                 {link.label}
               </a>
             </li>
           ))}
         </ul>
+
         <div class="mt-6">
           <a
             href={translatePath("donate")}
-            class="inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-ink font-bold text-sm px-5 py-2.5 hover:brightness-105 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            class="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#1D1D1F] px-5 py-2 text-[13px] font-semibold tracking-[-0.01em] text-white no-underline transition hover:bg-[#323236] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
           >
-            {t("footer.donateButton")}
+            <span>{t("footer.donateButton")}</span>
+            <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-white/85" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
           </a>
         </div>
       </div>
     </div>
 
-    <!-- Barra inferior -->
-    <div class="border-t border-white/10 pt-8 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-      <div class="text-white/35 text-xs space-y-1">
-        {/* TODO: reemplazar por el EIN real de Venezuela NOW, Inc. una vez confirmado */}
-        <p>{t("footer.orgLine")}</p>
+    <!-- Barra legal inferior estilo Apple -->
+    <div class="border-t border-black/[0.08] pt-6 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center text-[12px] leading-relaxed text-[#86868B]">
+      <div class="space-y-0.5">
+        <p class="font-medium text-[#515154]">{t("footer.orgLine")}</p>
         <p>© {year} Venezuela NOW, Inc. {t("footer.allRightsReserved")}</p>
       </div>
-      <p class="text-white/35 text-xs max-w-xs text-left sm:text-right leading-relaxed">
-        {t("footer.stripeLine1")}<br />
-        {t("footer.stripeLine2")}
+      <p class="max-w-xs text-left sm:text-right">
+        {t("footer.stripeLine1")}{" "}
+        <span>{t("footer.stripeLine2")}</span>
       </p>
     </div>
   </div>

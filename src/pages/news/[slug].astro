@@ -1,15 +1,20 @@
 ---
-export const prerender = false;
-
 import NewsArticlePage from "../../components/news/NewsArticlePage.astro";
-import { getBySlug } from "../../lib/news";
+import { getAllForStaticPaths, type NewsArticle } from "../../lib/news";
 
-const { slug } = Astro.params;
-const article = slug ? await getBySlug("en", slug) : null;
-
-if (!article) {
-  return new Response(null, { status: 404, statusText: "Not Found" });
+export async function getStaticPaths() {
+  const articles = await getAllForStaticPaths("en");
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
 }
+
+interface Props {
+  article: NewsArticle;
+}
+
+const { article } = Astro.props;
 ---
 
 <NewsArticlePage article={article} />

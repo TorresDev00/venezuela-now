@@ -1,92 +1,464 @@
 ---
+/**
+ * NewsSection — Estilo Apple Newsroom con Control Segmentado Deslizable in-situ
+ *
+ * - Los botones `All · News · Story · Report` son pestañas interactivas locales
+ *   (nunca teletransportan fuera del Home): una pastilla blanca física se desliza
+ *   con resorte Apple (`damping` + `response`) hasta la opción elegida y filtra
+ *   las tarjetas en el mismo lugar con transición suave de altura y entrada.
+ * - Solo el botón "View all news →" lleva al archivo completo `/news`.
+ */
 import NewsCard from "./news/NewsCard.astro";
-import { getLatest, type ArticleKind } from "../lib/news";
+import { getAll, type ArticleKind, type NewsArticleSummary } from "../lib/news";
 import { useTranslations, useTranslatedPath, type Lang } from "../i18n/utils";
 
 interface Props {
   lang: Lang;
 }
 
-// `lang` llega como prop, no se deriva de Astro.url: este componente se
-// renderiza como Server Island (server:defer), y esa sub-request siempre
-// pega a /_server-islands/NewsSection sin el prefijo de idioma de la página
-// que lo incluyó — detectarlo con getLangFromUrl() aquí daría siempre el
-// idioma por defecto, sin importar en qué idioma esté viendo el home.
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 
-const items = await getLatest(lang, 6);
-const feature = items[0];
-const side = items.slice(1, 3);
-const compact = items.slice(3, 6);
+const allItems = await getAll(lang);
+// Orden para la vista "All": destacado primero, luego más recientes (máx. 4 en Home)
+const sortedForAll = [...allItems].sort((a, b) => {
+  if (a.featured !== b.featured) return a.featured ? -1 : 1;
+  return b.date.valueOf() - a.date.valueOf();
+});
 
-const CHIPS: { label: string; type: ArticleKind }[] = [
-  { label: t("news.chipNews"), type: "news" },
-  { label: t("news.chipStory"), type: "story" },
-  { label: t("news.chipReport"), type: "report" },
+const allFeature = sortedForAll[0];
+const allSecondary = sortedForAll.slice(1, 4);
+
+const KINDS: ArticleKind[] = ["news", "story", "report"];
+const itemsByKind: Record<ArticleKind, NewsArticleSummary[]> = {
+  news: allItems.filter((i) => i.kind === "news").slice(0, 4),
+  story: allItems.filter((i) => i.kind === "story").slice(0, 4),
+  report: allItems.filter((i) => i.kind === "report").slice(0, 4),
+};
+
+const TABS: { label: string; value: "all" | ArticleKind }[] = [
+  { label: t("news.chipAll"), value: "all" },
+  { label: t("news.chipNews"), value: "news" },
+  { label: t("news.chipStory"), value: "story" },
+  { label: t("news.chipReport"), value: "report" },
 ];
+
+const baseNewsPath = translatePath("news");
 ---
 
-<section id="historias" class="py-16" style="background-color: var(--color-surface-cool)" aria-labelledby="historias-heading">
+<section
+  id="historias"
+  class="bg-[#F5F5F7] py-20 sm:py-24 lg:py-28"
+  aria-labelledby="historias-heading"
+  data-news-section
+  data-base-news-path={baseNewsPath}
+>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-end justify-between gap-6 mb-10">
+    <!-- Cabecera unificada estilo Apple Newsroom -->
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10 lg:mb-12">
       <div>
-        <h2 id="historias-heading" class="font-display text-4xl sm:text-5xl font-black text-brand-ink mb-2">
+        <p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#6E6E73] mb-3">
+          {t("stories.eyebrow")}
+        </p>
+        <h2
+          id="historias-heading"
+          class="font-display text-4xl sm:text-5xl lg:text-[54px] leading-[1.05] tracking-[-0.034em] text-[#1D1D1F]"
+        >
           {t("stories.heading")}
         </h2>
-        <p class="text-base sm:text-lg text-slate-500 max-w-xl mb-4">{t("stories.subtitle")}</p>
-        <nav class="flex flex-wrap gap-2" aria-label={t("stories.heading")}>
+        <p class="mt-2.5 text-[17px] sm:text-[18px] leading-[1.5] tracking-[-0.01em] text-[#6E6E73] max-w-xl">
+          {t("stories.subtitle")}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Control segmentado con pastilla deslizante física estilo Apple -->
+        <div
+          class="ns-seg-track relative inline-flex items-center rounded-full bg-black/[0.06] p-1 ring-1 ring-inset ring-black/[0.04]"
+          role="tablist"
+          aria-label={t("stories.heading")}
+          data-ns-tablist
+        >
+          <span class="ns-seg-thumb pointer-events-none" data-ns-thumb aria-hidden="true"></span>
           {
-            CHIPS.map((chip) => (
-              <a
-                href={`${translatePath("news")}?type=${chip.type}`}
-                class="rounded-full border border-slate-200 px-3.5 py-1.5 text-sm font-semibold text-brand-ink transition-colors hover:border-brand-blue hover:text-brand-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            TABS.map((tab, idx) => (
+              <button
+                type="button"
+                role="tab"
+                data-ns-tab={tab.value}
+                data-active={idx === 0 ? "true" : "false"}
+                aria-selected={idx === 0 ? "true" : "false"}
+                aria-controls={`ns-panel-${lang}-${tab.value}`}
+                id={`ns-tab-${lang}-${tab.value}`}
+                class="ns-seg-btn relative z-10 rounded-full px-4 py-1.5 text-[13.5px] font-semibold tracking-[-0.01em] cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
               >
-                {chip.label}
-              </a>
+                {tab.label}
+              </button>
             ))
           }
-        </nav>
+        </div>
+
+        <!-- Único enlace que navega al archivo completo /news -->
+        <a
+          href={baseNewsPath}
+          data-ns-view-all
+          class="group/all inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#1D1D1F] px-5 py-2 text-[13.5px] font-semibold tracking-[-0.01em] text-white no-underline transition hover:bg-[#323236] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+        >
+          <span>{t("news.viewAllButton")}</span>
+          <svg
+            viewBox="0 0 24 24"
+            class="h-3.5 w-3.5 text-white/85 transition-transform duration-200 group-hover/all:translate-x-0.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.1"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
       </div>
     </div>
 
     {
-      items.length === 0 ? (
-        <p class="py-12 text-center text-slate-500">{t("news.emptyState")}</p>
+      allItems.length === 0 ? (
+        <p class="rounded-[26px] bg-white py-16 text-center text-[16px] text-[#6E6E73] ring-1 ring-black/[0.04]">
+          {t("news.emptyState")}
+        </p>
       ) : (
-        <>
-          <div class="grid gap-5 lg:grid-cols-3 mb-5">
-            {feature && (
-              <div class="lg:col-span-2">
-                <NewsCard article={feature} variant="feature" lang={lang} />
+        <div class="ns-panels-stage relative" data-ns-stage>
+          <!-- Panel: All -->
+          <div
+            id={`ns-panel-${lang}-all`}
+            role="tabpanel"
+            aria-labelledby={`ns-tab-${lang}-all`}
+            data-ns-panel="all"
+            class="space-y-5"
+          >
+            {allFeature && (
+              <div data-ns-anim>
+                <NewsCard article={allFeature} variant="newsroom-hero" lang={lang} />
               </div>
             )}
-            <div class="grid gap-5 lg:grid-rows-2">
-              {side.map((article) => (
-                <NewsCard article={article} variant="side" lang={lang} />
-              ))}
-            </div>
+
+            {allSecondary.length > 0 && (
+              <div
+                class:list={[
+                  "grid gap-5",
+                  allSecondary.length === 1
+                    ? "grid-cols-1"
+                    : allSecondary.length === 2
+                      ? "grid-cols-1 md:grid-cols-2"
+                      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+                ]}
+              >
+                {allSecondary.map((article) => (
+                  <div data-ns-anim>
+                    <NewsCard article={article} variant="newsroom-card" lang={lang} />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {compact.length > 0 && (
-            <div class="grid gap-5 sm:grid-cols-3 mb-10">
-              {compact.map((article) => (
-                <NewsCard article={article} variant="compact" lang={lang} />
-              ))}
-            </div>
-          )}
-        </>
+          <!-- Paneles por categoría (News / Story / Report) in-situ -->
+          {KINDS.map((kind) => {
+            const list = itemsByKind[kind];
+            return (
+              <div
+                id={`ns-panel-${lang}-${kind}`}
+                role="tabpanel"
+                aria-labelledby={`ns-tab-${lang}-${kind}`}
+                data-ns-panel={kind}
+                class="hidden"
+                hidden
+              >
+                {list.length === 0 ? (
+                  <p
+                    data-ns-anim
+                    class="rounded-[26px] bg-white py-16 text-center text-[16px] text-[#6E6E73] ring-1 ring-black/[0.04]"
+                  >
+                    {t("news.emptyState")}
+                  </p>
+                ) : list.length === 1 ? (
+                  /* Si hay 1 artículo en la categoría, luce a ancho completo editorial */
+                  <div data-ns-anim>
+                    <NewsCard article={list[0]} variant="newsroom-hero" lang={lang} />
+                  </div>
+                ) : list.length === 2 ? (
+                  <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    {list.map((article) => (
+                      <div data-ns-anim>
+                        <NewsCard article={article} variant="newsroom-card" lang={lang} />
+                      </div>
+                    ))}
+                  </div>
+                ) : list.length === 3 ? (
+                  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {list.map((article) => (
+                      <div data-ns-anim>
+                        <NewsCard article={article} variant="newsroom-card" lang={lang} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div class="space-y-5">
+                    <div data-ns-anim>
+                      <NewsCard article={list[0]} variant="newsroom-hero" lang={lang} />
+                    </div>
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {list.slice(1, 4).map((article) => (
+                        <div data-ns-anim>
+                          <NewsCard article={article} variant="newsroom-card" lang={lang} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )
     }
-
-    <div class="text-center">
-      <a
-        href={translatePath("news")}
-        class="inline-flex items-center justify-center rounded-full bg-brand-blue px-7 py-3.5 font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
-      >
-        {t("news.viewAllButton")}
-      </a>
-    </div>
   </div>
 </section>
+
+<style>
+  .ns-seg-thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 0;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    box-shadow:
+      0 2px 8px -1px rgb(0 0 0 / 0.1),
+      0 1px 2px rgb(0 0 0 / 0.06),
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.04);
+    opacity: 0;
+    will-change: transform, width;
+  }
+
+  .ns-seg-btn {
+    color: #515154;
+    transition:
+      color 200ms ease,
+      transform 110ms ease-out;
+  }
+
+  .ns-seg-btn:hover {
+    color: #1d1d1f;
+  }
+
+  .ns-seg-btn:active {
+    transform: scale(0.95);
+  }
+
+  .ns-seg-btn[data-active="true"] {
+    color: #1d1d1f;
+  }
+
+  .ns-panels-stage {
+    transition: height 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ns-seg-btn,
+    .ns-panels-stage {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
+
+<script>
+  const mqReduceNews = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const boundNewsSections = new WeakSet<HTMLElement>();
+
+  function initHomeNewsSection() {
+    document.querySelectorAll<HTMLElement>("[data-news-section]").forEach((section) => {
+      if (boundNewsSections.has(section)) return;
+      boundNewsSections.add(section);
+
+      const tablist = section.querySelector<HTMLElement>("[data-ns-tablist]");
+      const thumb = section.querySelector<HTMLElement>("[data-ns-thumb]");
+      const tabs = Array.from(section.querySelectorAll<HTMLButtonElement>("[data-ns-tab]"));
+      const stage = section.querySelector<HTMLElement>("[data-ns-stage]");
+      const panels = Array.from(section.querySelectorAll<HTMLElement>("[data-ns-panel]"));
+      const viewAllLink = section.querySelector<HTMLAnchorElement>("[data-ns-view-all]");
+      const baseNewsPath = section.dataset.baseNewsPath ?? "/news";
+
+      if (!tablist || !thumb || tabs.length === 0) return;
+
+      let activeTab = tabs[0];
+
+      // Resortes independientes para posición X y ancho de la pastilla deslizante
+      let xVal = 0;
+      let xVel = 0;
+      let xTarget = 0;
+      let wVal = 0;
+      let wVel = 0;
+      let wTarget = 0;
+      let rafId = 0;
+      let lastTime = 0;
+
+      function renderThumb() {
+        thumb!.style.transform = `translate3d(${xVal.toFixed(2)}px, 0, 0)`;
+        thumb!.style.width = `${Math.max(0, wVal).toFixed(2)}px`;
+        thumb!.style.opacity = "1";
+      }
+
+      function snapThumbTo(btn: HTMLButtonElement) {
+        xVal = xTarget = btn.offsetLeft;
+        wVal = wTarget = btn.offsetWidth;
+        xVel = wVel = 0;
+        renderThumb();
+      }
+
+      const tickSpring = (now: number) => {
+        const rawDt = (now - lastTime) / 1000;
+        lastTime = now;
+        const dt = Math.min(Math.max(rawDt, 0.001), 0.064);
+
+        const response = 0.34;
+        const damping = 0.82;
+        const omega = (2 * Math.PI) / response;
+        const steps = Math.max(1, Math.ceil(dt / 0.004));
+        const h = dt / steps;
+
+        for (let s = 0; s < steps; s++) {
+          const ax = -omega * omega * (xVal - xTarget) - 2 * damping * omega * xVel;
+          xVel += ax * h;
+          xVal += xVel * h;
+
+          const aw = -omega * omega * (wVal - wTarget) - 2 * damping * omega * wVel;
+          wVel += aw * h;
+          wVal += wVel * h;
+        }
+
+        const settled =
+          Math.abs(xVal - xTarget) < 0.25 &&
+          Math.abs(xVel) < 2 &&
+          Math.abs(wVal - wTarget) < 0.25 &&
+          Math.abs(wVel) < 2;
+
+        if (settled) {
+          xVal = xTarget;
+          wVal = wTarget;
+          xVel = wVel = 0;
+          renderThumb();
+          rafId = 0;
+          return;
+        }
+
+        renderThumb();
+        rafId = requestAnimationFrame(tickSpring);
+      };
+
+      function animateThumbTo(btn: HTMLButtonElement) {
+        xTarget = btn.offsetLeft;
+        wTarget = btn.offsetWidth;
+        if (mqReduceNews.matches) {
+          snapThumbTo(btn);
+          return;
+        }
+        if (rafId === 0) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(tickSpring);
+        }
+      }
+
+      function selectCategory(nextBtn: HTMLButtonElement) {
+        if (nextBtn === activeTab) return;
+        const kind = nextBtn.dataset.nsTab ?? "all";
+        activeTab = nextBtn;
+
+        tabs.forEach((btn) => {
+          const isAct = btn === nextBtn;
+          btn.dataset.active = isAct ? "true" : "false";
+          btn.setAttribute("aria-selected", isAct ? "true" : "false");
+        });
+
+        animateThumbTo(nextBtn);
+
+        if (viewAllLink) {
+          viewAllLink.href = kind === "all" ? baseNewsPath : `${baseNewsPath}?type=${kind}`;
+        }
+
+        if (!stage) return;
+        const prevHeight = stage.offsetHeight;
+
+        let incomingPanel: HTMLElement | null = null;
+        panels.forEach((panel) => {
+          const match = panel.dataset.nsPanel === kind;
+          panel.classList.toggle("hidden", !match);
+          panel.toggleAttribute("hidden", !match);
+          if (match) incomingPanel = panel;
+        });
+
+        if (!incomingPanel || mqReduceNews.matches) return;
+
+        // Transición fluida de altura para que la sección siguiente no salte de golpe
+        const nextHeight = stage.offsetHeight;
+        if (Math.abs(prevHeight - nextHeight) > 2) {
+          stage.style.height = `${prevHeight}px`;
+          stage.style.overflow = "hidden";
+          void stage.offsetHeight;
+          stage.style.height = `${nextHeight}px`;
+          const clearHeight = () => {
+            stage.style.height = "";
+            stage.style.overflow = "";
+            stage.removeEventListener("transitionend", clearHeight);
+          };
+          stage.addEventListener("transitionend", clearHeight);
+        }
+
+        // Entrada escalonada suave estilo Apple de las tarjetas entrantes
+        const cards = Array.from(
+          (incomingPanel as HTMLElement).querySelectorAll<HTMLElement>("[data-ns-anim]"),
+        );
+        cards.forEach((card, i) => {
+          card.getAnimations().forEach((a) => a.cancel());
+          card.animate(
+            [
+              { opacity: 0, transform: "translate3d(0, 14px, 0) scale(0.985)" },
+              { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+            ],
+            {
+              duration: 380,
+              delay: i * 45,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "both",
+            },
+          );
+        });
+      }
+
+      tabs.forEach((btn, idx) => {
+        btn.addEventListener("click", () => selectCategory(btn));
+        btn.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            const dir = e.key === "ArrowRight" ? 1 : -1;
+            const next = tabs[(idx + dir + tabs.length) % tabs.length];
+            next.focus();
+            selectCategory(next);
+          }
+        });
+      });
+
+      snapThumbTo(activeTab);
+      document.fonts?.ready.then(() => snapThumbTo(activeTab));
+
+      const ro = new ResizeObserver(() => snapThumbTo(activeTab));
+      ro.observe(tablist);
+    });
+  }
+
+  if (document.readyState !== "loading") initHomeNewsSection();
+  document.addEventListener("astro:page-load", initHomeNewsSection);
+</script>

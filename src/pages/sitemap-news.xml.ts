@@ -1,8 +1,6 @@
 import type { APIRoute } from "astro";
 import { getSitemapEntries } from "../lib/news";
 
-export const prerender = false;
-
 function escapeXml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -18,7 +16,11 @@ export const GET: APIRoute = async ({ site }) => {
       esSlug ? { lang: "es", path: `/es/noticias/${esSlug}` } : null,
     ].filter((a): a is { lang: string; path: string } => a !== null);
 
-    return alternates.map(({ path }) => ({ loc: `${base}${path}`, lastmod: entry.publishedAt, alternates }));
+    return alternates.map(({ path }) => ({
+      loc: `${base}${path}`,
+      lastmod: entry.publishedAt,
+      alternates,
+    }));
   });
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

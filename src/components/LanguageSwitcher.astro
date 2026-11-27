@@ -1,14 +1,17 @@
 ---
 import { languages } from "../i18n/ui";
-import { getLangFromUrl, getRouteKeyFromUrl, useTranslations, useTranslatedPath } from "../i18n/utils";
+import { getLangFromUrl, getRouteKeyFromUrl, useTranslations, useTranslatedPath, type Lang } from "../i18n/utils";
 
 interface Props {
   // "header": sigue el estado de scroll del header (claro sobre foto → oscuro
   // sobre fondo blanco). "dark": siempre claro sobre fondo oscuro fijo — para
   // el menú móvil o el footer, donde el fondo no cambia con el scroll.
   variant?: "header" | "dark";
+  // Override opcional de URLs por idioma (usado en artículos de noticias con
+  // slugs distintos por idioma para que cambiar EN ↔ ES no devuelva al Home).
+  langUrls?: Partial<Record<Lang, string>>;
 }
-const { variant = "header" } = Astro.props;
+const { variant = "header", langUrls } = Astro.props;
 
 const lang = getLangFromUrl(Astro.url);
 const routeKey = getRouteKeyFromUrl(Astro.url);
@@ -23,21 +26,25 @@ const translatePath = useTranslatedPath(lang);
     variant === "header" ? "header-lang" : "lang-on-dark",
   ]}
 >
-  {Object.entries(languages).map(([code, label]) => (
-    <a
-      href={translatePath(routeKey, code as keyof typeof languages)}
-      hreflang={code}
-      aria-current={code === lang ? "true" : undefined}
-      aria-label={label}
-      data-lang-switch
-      class:list={[
-        "lang-link px-2.5 py-1 rounded-full text-xs font-bold tracking-wide transition-colors",
-        code === lang && "is-active",
-      ]}
-    >
-      {code.toUpperCase()}
-    </a>
-  ))}
+  {Object.entries(languages).map(([code, label]) => {
+    const targetLang = code as Lang;
+    const href = langUrls?.[targetLang] ?? translatePath(routeKey, targetLang);
+    return (
+      <a
+        href={href}
+        hreflang={code}
+        aria-current={code === lang ? "true" : undefined}
+        aria-label={label}
+        data-lang-switch
+        class:list={[
+          "lang-link px-2.5 py-1 rounded-full text-xs font-bold tracking-wide transition-colors",
+          code === lang && "is-active",
+        ]}
+      >
+        {code.toUpperCase()}
+      </a>
+    );
+  })}
 </nav>
 
 <script>

@@ -13,11 +13,13 @@ yarn-error.log*
 pnpm-debug.log*
 
 
+# verification / visual diff artifacts
+verify-shots/
+
 # environment variables
 .env
 .env.*
 !.env.example
-!studio/.env.example
 
 # playwright mcp cache / debug output
 .playwright-mcp/
